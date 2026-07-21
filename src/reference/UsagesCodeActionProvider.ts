@@ -1,4 +1,5 @@
 import { hasUsages as configHasUsages } from "@src/features/config";
+import { hasUsages as jobHasUsages } from "@src/features/job";
 import { hasUsages as middlewareHasUsages } from "@src/features/middleware";
 import { commandName } from "@src/commands";
 import { config as getConfig } from "@src/support/config";
@@ -14,6 +15,11 @@ const sources: {
         configKey: "config.references",
         title: "Find config usages",
         hasUsages: configHasUsages,
+    },
+    {
+        configKey: "job.references",
+        title: "Find dispatch usages",
+        hasUsages: jobHasUsages,
     },
     {
         configKey: "middleware.references",

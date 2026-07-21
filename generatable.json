@@ -83,5 +83,12 @@
             "completion",
             "diagnostics"
         ]
+    },
+    {
+        "type": "job",
+        "label": "dispatchable jobs",
+        "features": [
+            "references"
+        ]
     }
 ]

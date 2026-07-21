@@ -1301,6 +1301,12 @@
                     "generated": true,
                     "description": "Enable completion for Inertia."
                 },
+                "Laravel.job.references": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable finding usages of dispatchable jobs."
+                },
                 "Laravel.livewireComponent.link": {
                     "type": "boolean",
                     "default": true,

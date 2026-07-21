@@ -31,6 +31,7 @@ export type GeneratedConfigKey =
     | "inertia.hover"
     | "inertia.link"
     | "inertia.completion"
+    | "job.references"
     | "livewireComponent.link"
     | "livewireComponent.completion"
     | "livewireComponent.hover"

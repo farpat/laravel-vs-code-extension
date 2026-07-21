@@ -160,21 +160,30 @@ const keyPattern = (needles: string[], withChildren: boolean) => {
  * Find every call site referring to one of `needles` through one of `methods`.
  */
 export const findUsages = async ({
-    needles,
-    methods,
+    needles = [],
+    methods = [],
     literals = [],
+    patterns: extraPatterns = [],
+    prefilter = [],
     withChildren = false,
     token,
 }: {
-    needles: string[];
-    methods: string[];
+    needles?: string[];
+    methods?: string[];
     /** Matched as-is, wherever they appear: `ForceJson::class`, for instance. */
     literals?: string[];
+    /** Raw expressions, each with exactly one capture group around what to highlight. */
+    patterns?: string[];
+    /** Plain strings a file must contain to be worth scanning. */
+    prefilter?: string[];
     withChildren?: boolean;
     token: vscode.CancellationToken;
 }): Promise<vscode.Location[]> => {
     const files = await getIndex();
-    const candidates = await candidateFiles(needles, literals);
+    const candidates = await candidateFiles(
+        needles,
+        literals.concat(prefilter),
+    );
     const locations: vscode.Location[] = [];
 
     const patterns: string[] = [];
@@ -195,6 +204,8 @@ export const findUsages = async ({
     if (literals.length > 0) {
         patterns.push(`(${literals.map(escape).join("|")})`);
     }
+
+    patterns.push(...extraPatterns);
 
     if (patterns.length === 0) {
         return locations;

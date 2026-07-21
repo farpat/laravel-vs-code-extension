@@ -1,6 +1,7 @@
 "use strict";
 
 import { referenceProvider as config } from "@src/features/config";
+import { referenceProvider as job } from "@src/features/job";
 import { referenceProvider as middleware } from "@src/features/middleware";
 import { GeneratedConfigKey } from "@src/support/generated-config";
 import { config as getConfig } from "@src/support/config";
@@ -15,6 +16,7 @@ type ReferenceProviderFunc = (
 const allProviders: Partial<Record<GeneratedConfigKey, ReferenceProviderFunc>> =
     {
         "config.references": config,
+        "job.references": job,
         "middleware.references": middleware,
     };
 
