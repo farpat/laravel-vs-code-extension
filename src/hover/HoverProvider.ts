@@ -6,6 +6,7 @@ import { hoverProvider as bladeComponent } from "@src/features/bladeComponent";
 import { hoverProvider as command } from "@src/features/command";
 import { hoverProvider as livewireComponent } from "@src/features/livewireComponent";
 import { hoverProvider as config } from "@src/features/config";
+import { hoverProvider as relation } from "@src/features/relation";
 import { hoverProvider as env } from "@src/features/env";
 import { hoverProvider as inertia } from "@src/features/inertia";
 import { hoverProvider as middleware } from "@src/features/middleware";
@@ -29,6 +30,7 @@ const allProviders: Partial<Record<GeneratedConfigKey, ProviderFunc>> = {
     "auth.hover": auth,
     "command.hover": command,
     "config.hover": config,
+    "relation.hover": relation,
     "env.hover": env,
     "inertia.hover": inertia,
     "middleware.hover": middleware,
