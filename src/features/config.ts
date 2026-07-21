@@ -83,9 +83,9 @@ const processParam = <T>(
 
     return (param as AutocompleteParsingResult.ArrayValue).children
         .map((child) => {
-            return child.hasKey && child.key?.type === "string"
-                ? cb(child.key)
-                : null;
+            // `hasKey` is declared by the parser types but not emitted by the binary,
+            // so the key itself is what tells a map from a list.
+            return child.key?.type === "string" ? cb(child.key) : null;
         })
         .filter((i: T | null) => i !== null);
 };
