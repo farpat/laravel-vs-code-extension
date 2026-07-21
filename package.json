@@ -1277,6 +1277,12 @@
                     "generated": true,
                     "description": "Enable completion for env."
                 },
+                "Laravel.env.references": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable finding usages of env."
+                },
                 "Laravel.inertia.diagnostics": {
                     "type": "boolean",
                     "default": true,
