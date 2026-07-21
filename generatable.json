@@ -116,5 +116,12 @@
             "link",
             "hover"
         ]
+    },
+    {
+        "type": "routeName",
+        "label": "route names",
+        "features": [
+            "references"
+        ]
     }
 ]
