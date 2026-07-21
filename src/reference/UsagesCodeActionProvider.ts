@@ -4,6 +4,8 @@ import { hasUsages as envHasUsages } from "@src/features/env";
 import { hasUsages as jobHasUsages } from "@src/features/job";
 import { hasUsages as middlewareHasUsages } from "@src/features/middleware";
 import { hasUsages as routeNameHasUsages } from "@src/features/routeName";
+import { hasUsages as translationHasUsages } from "@src/features/translationKey";
+import { hasUsages as viewHasUsages } from "@src/features/viewName";
 import { commandName } from "@src/commands";
 import { config as getConfig } from "@src/support/config";
 import { GeneratedConfigKey } from "@src/support/generated-config";
@@ -43,6 +45,16 @@ const sources: {
         configKey: "routeName.references",
         title: "Find route usages",
         hasUsages: routeNameHasUsages,
+    },
+    {
+        configKey: "viewName.references",
+        title: "Find view usages",
+        hasUsages: viewHasUsages,
+    },
+    {
+        configKey: "translationKey.references",
+        title: "Find translation usages",
+        hasUsages: translationHasUsages,
     },
 ];
 

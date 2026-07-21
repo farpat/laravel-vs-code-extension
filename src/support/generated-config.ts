@@ -65,7 +65,9 @@ export type GeneratedConfigKey =
     | "translation.hover"
     | "translation.link"
     | "translation.completion"
+    | "translationKey.references"
     | "view.diagnostics"
     | "view.hover"
     | "view.link"
-    | "view.completion";
+    | "view.completion"
+    | "viewName.references";

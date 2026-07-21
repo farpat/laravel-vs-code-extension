@@ -6,6 +6,8 @@ import { referenceProvider as env } from "@src/features/env";
 import { referenceProvider as job } from "@src/features/job";
 import { referenceProvider as middleware } from "@src/features/middleware";
 import { referenceProvider as routeName } from "@src/features/routeName";
+import { referenceProvider as translationKey } from "@src/features/translationKey";
+import { referenceProvider as viewName } from "@src/features/viewName";
 import { GeneratedConfigKey } from "@src/support/generated-config";
 import { config as getConfig } from "@src/support/config";
 import { Usage } from "@src/support/usages";
@@ -25,6 +27,8 @@ const allProviders: Partial<Record<GeneratedConfigKey, ReferenceProviderFunc>> =
         "job.references": job,
         "middleware.references": middleware,
         "routeName.references": routeName,
+        "translationKey.references": translationKey,
+        "viewName.references": viewName,
     };
 
 /**
