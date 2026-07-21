@@ -170,7 +170,8 @@ export async function activate(context: vscode.ExtensionContext) {
     warmUsagesIndex();
     setParserBinaryPath(context);
 
-    const TRIGGER_CHARACTERS = ["'", '"'];
+    // `.` matters for nested relation paths: `whereHas('products.…')`.
+    const TRIGGER_CHARACTERS = ["'", '"', "."];
 
     updateDiagnostics(vscode.window.activeTextEditor);
 
