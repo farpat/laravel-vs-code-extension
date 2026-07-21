@@ -161,12 +161,9 @@ export async function activate(context: vscode.ExtensionContext) {
 
     const LANGUAGES = [PHP_LANGUAGE, ...BLADE_LANGUAGES];
 
-    // `.env` opens as plain text or ini depending on the editor's own detection.
-    const ENV_LANGUAGES = [
-        { scheme: "file", language: "plaintext" },
-        { scheme: "file", language: "ini" },
-        { scheme: "file", language: "dotenv" },
-    ];
+    // Matched by file name: the language of a `.env` file depends on whichever
+    // extension claims it, so targeting language ids is unreliable.
+    const ENV_LANGUAGES = [{ scheme: "file", pattern: "**/.env*" }];
 
     initVendorWatchers();
     watchForComposerChanges();
