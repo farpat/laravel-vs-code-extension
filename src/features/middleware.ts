@@ -43,17 +43,37 @@ const processParam = <T>(
 };
 
 /**
- * Aliases pointing at the given file, either registered directly or through a group.
+ * Aliases registered for the given file. Group names are left out on purpose: a class
+ * belonging to a group is not what `Route::middleware('api')` refers to.
  */
 const aliasesForFile = (file: string): string[] => {
     return Object.entries(getMiddleware().items)
-        .filter(([, item]) => {
-            return (
-                item.path === file ||
-                item.groups.some((group) => group.path === file)
-            );
-        })
+        .filter(([, item]) => item.path === file)
         .map(([alias]) => alias);
+};
+
+/**
+ * `ForceJson::class` also matches `\App\Http\Middleware\ForceJson::class`, so the short
+ * name is enough to catch both ways of registering a middleware.
+ */
+const classReference = (doc: vscode.TextDocument): string | null => {
+    const name = doc.getText().match(/^\s*(?:final\s+)?class\s+(\w+)/m);
+
+    return name ? `${name[1]}::class` : null;
+};
+
+const isMiddleware = (doc: vscode.TextDocument): boolean => {
+    const file = relativePath(doc.uri.fsPath);
+
+    return Object.values(getMiddleware().items).some(
+        (item) =>
+            item.path === file ||
+            item.groups.some((group) => group.path === file),
+    );
+};
+
+export const hasUsages = (doc: vscode.TextDocument): boolean => {
+    return isMiddleware(doc);
 };
 
 export const referenceProvider = async (
@@ -61,18 +81,16 @@ export const referenceProvider = async (
     pos: vscode.Position,
     token: vscode.CancellationToken,
 ): Promise<vscode.Location[]> => {
-    const aliases = aliasesForFile(relativePath(doc.uri.fsPath));
-
-    if (aliases.length === 0) {
+    if (!isMiddleware(doc)) {
         return [];
     }
 
+    const reference = classReference(doc);
+
     return findUsages({
-        needles: aliases,
-        tags: toFind,
-        repo: getMiddleware,
-        matches: (value) => aliases.includes(getName(value)),
-        paramTypes: ["string", "array"],
+        needles: aliasesForFile(relativePath(doc.uri.fsPath)),
+        methods: ["middleware", "withoutMiddleware"],
+        literals: reference ? [reference] : [],
         token,
     });
 };

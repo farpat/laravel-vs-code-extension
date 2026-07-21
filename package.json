@@ -3,7 +3,7 @@
     "publisher": "laravel",
     "displayName": "Laravel",
     "description": "Official VS Code extension for Laravel",
-    "version": "1.7.0",
+    "version": "1.99.0",
     "engines": {
         "vscode": "^1.89.0"
     },
@@ -1000,6 +1000,11 @@
                 "command": "laravel.docker.configure",
                 "title": "Configure Docker Environment",
                 "category": "Laravel"
+            },
+            {
+                "command": "laravel.findUsages",
+                "title": "Find usages",
+                "category": "Laravel"
             }
         ],
         "configuration": {
@@ -1217,6 +1222,12 @@
                     "default": true,
                     "generated": true,
                     "description": "Enable completion for config."
+                },
+                "Laravel.config.references": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable finding usages of config."
                 },
                 "Laravel.controllerAction.diagnostics": {
                     "type": "boolean",

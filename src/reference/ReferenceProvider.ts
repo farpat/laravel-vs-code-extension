@@ -1,5 +1,6 @@
 "use strict";
 
+import { referenceProvider as config } from "@src/features/config";
 import { referenceProvider as middleware } from "@src/features/middleware";
 import { GeneratedConfigKey } from "@src/support/generated-config";
 import { config as getConfig } from "@src/support/config";
@@ -13,8 +14,28 @@ type ReferenceProviderFunc = (
 
 const allProviders: Partial<Record<GeneratedConfigKey, ReferenceProviderFunc>> =
     {
+        "config.references": config,
         "middleware.references": middleware,
     };
+
+/**
+ * Every usage the enabled sources know about at that position.
+ */
+export const usagesAt = async (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+    token: vscode.CancellationToken,
+): Promise<vscode.Location[]> => {
+    const results = await Promise.all(
+        Object.entries(allProviders)
+            .filter(([configKey]) =>
+                getConfig(configKey as GeneratedConfigKey, true),
+            )
+            .map(([, provider]) => provider(doc, pos, token)),
+    );
+
+    return results.flat();
+};
 
 export const referenceProviders: vscode.ReferenceProvider[] = Object.entries(
     allProviders,

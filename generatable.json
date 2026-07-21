@@ -10,7 +10,14 @@
         "type": "auth"
     },
     {
-        "type": "config"
+        "type": "config",
+        "features": [
+            "diagnostics",
+            "hover",
+            "link",
+            "completion",
+            "references"
+        ]
     },
     {
         "type": "controllerAction",

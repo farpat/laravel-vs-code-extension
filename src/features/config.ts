@@ -5,7 +5,8 @@ import { config } from "@src/support/config";
 import { findHoverMatchesInDoc } from "@src/support/doc";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
-import { projectPath } from "@src/support/project";
+import { projectPath, relativePath } from "@src/support/project";
+import { findUsages } from "@src/support/usages";
 import { attribute, contract, facade } from "@src/support/util";
 import { AutocompleteParsingResult } from "@src/types";
 import * as vscode from "vscode";
@@ -67,6 +68,63 @@ const isCorrectIndexForMethod = (
     }
 
     return true;
+};
+
+/**
+ * Keys declared on the given line of a config file. The repository already knows the
+ * file and line of every key, so no parsing of the config array is needed here.
+ */
+const keysAtPosition = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): string[] => {
+    const file = relativePath(doc.uri.fsPath);
+
+    return getConfigs()
+        .items.configs.filter(
+            (config) =>
+                config.file === file &&
+                config.line !== null &&
+                Number(config.line) === pos.line + 1,
+        )
+        .map((config) => config.name);
+};
+
+export const hasUsages = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): boolean => {
+    return keysAtPosition(doc, pos).length > 0;
+};
+
+export const referenceProvider = async (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+    token: vscode.CancellationToken,
+): Promise<vscode.Location[]> => {
+    const keys = keysAtPosition(doc, pos);
+
+    if (keys.length === 0) {
+        return [];
+    }
+
+    return findUsages({
+        needles: keys,
+        methods: [
+            "config",
+            "get",
+            "getMany",
+            "string",
+            "integer",
+            "boolean",
+            "float",
+            "array",
+            "prepend",
+            "push",
+        ],
+        withChildren: true,
+        token,
+    });
 };
 
 export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {
