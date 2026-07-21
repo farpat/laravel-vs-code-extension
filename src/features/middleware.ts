@@ -5,7 +5,8 @@ import { config } from "@src/support/config";
 import { findHoverMatchesInDoc } from "@src/support/doc";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
-import { projectPath } from "@src/support/project";
+import { projectPath, relativePath } from "@src/support/project";
+import { findUsages } from "@src/support/usages";
 import { facade } from "@src/support/util";
 import { AutocompleteParsingResult } from "@src/types";
 import * as vscode from "vscode";
@@ -39,6 +40,41 @@ const processParam = <T>(
             return value?.type === "string" ? cb(value) : null;
         })
         .filter((i: T | null) => i !== null);
+};
+
+/**
+ * Aliases pointing at the given file, either registered directly or through a group.
+ */
+const aliasesForFile = (file: string): string[] => {
+    return Object.entries(getMiddleware().items)
+        .filter(([, item]) => {
+            return (
+                item.path === file ||
+                item.groups.some((group) => group.path === file)
+            );
+        })
+        .map(([alias]) => alias);
+};
+
+export const referenceProvider = async (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+    token: vscode.CancellationToken,
+): Promise<vscode.Location[]> => {
+    const aliases = aliasesForFile(relativePath(doc.uri.fsPath));
+
+    if (aliases.length === 0) {
+        return [];
+    }
+
+    return findUsages({
+        needles: aliases,
+        tags: toFind,
+        repo: getMiddleware,
+        matches: (value) => aliases.includes(getName(value)),
+        paramTypes: ["string", "array"],
+        token,
+    });
 };
 
 export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {

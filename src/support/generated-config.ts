@@ -37,6 +37,7 @@ export type GeneratedConfigKey =
     | "middleware.hover"
     | "middleware.link"
     | "middleware.completion"
+    | "middleware.references"
     | "mix.diagnostics"
     | "mix.hover"
     | "mix.link"

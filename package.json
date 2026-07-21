@@ -1332,6 +1332,12 @@
                     "generated": true,
                     "description": "Enable completion for middleware."
                 },
+                "Laravel.middleware.references": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable finding usages of middleware."
+                },
                 "Laravel.mix.diagnostics": {
                     "type": "boolean",
                     "default": true,

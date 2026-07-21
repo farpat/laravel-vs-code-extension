@@ -127,6 +127,7 @@ export async function activate(context: vscode.ExtensionContext) {
         { viteEnvCodeActionProvider },
         { hoverProviders },
         { linkProviders },
+        { referenceProviders },
     ] = await Promise.all([
         import("./completion/Registry.js"),
         import("./completion/CompletionProvider.js"),
@@ -140,6 +141,7 @@ export async function activate(context: vscode.ExtensionContext) {
         import("./features/env.js"),
         import("./hover/HoverProvider.js"),
         import("./link/LinkProvider.js"),
+        import("./reference/ReferenceProvider.js"),
     ]);
 
     console.log("Laravel VS Code Started...");
@@ -226,6 +228,9 @@ export async function activate(context: vscode.ExtensionContext) {
         ),
         ...hoverProviders.map((provider) =>
             vscode.languages.registerHoverProvider(LANGUAGES, provider),
+        ),
+        ...referenceProviders.map((provider) =>
+            vscode.languages.registerReferenceProvider(LANGUAGES, provider),
         ),
         // ...testRunnerCommands,
         // testController,

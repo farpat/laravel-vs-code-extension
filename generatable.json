@@ -24,7 +24,14 @@
         "label": "Inertia"
     },
     {
-        "type": "middleware"
+        "type": "middleware",
+        "features": [
+            "diagnostics",
+            "hover",
+            "link",
+            "completion",
+            "references"
+        ]
     },
     {
         "type": "mix"
