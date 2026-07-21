@@ -14,15 +14,12 @@ import { CompletionProvider, FeatureTagParam } from "..";
 const untilOpenString = (code: string): string | null => {
     const quote = Math.max(code.lastIndexOf("'"), code.lastIndexOf('"'));
 
+    // Nothing typed after the quote: the code is already what the parser needs.
     if (quote === -1 || quote === code.length - 1) {
         return null;
     }
 
-    const character = code[quote];
-    const occurrences = code.split(character).length - 1;
-
-    // An even count means every string is closed: nothing is being typed.
-    return occurrences % 2 === 0 ? null : code.slice(0, quote + 1);
+    return code.slice(0, quote + 1);
 };
 
 /** The parser returns an empty array when it could not make sense of the code. */
