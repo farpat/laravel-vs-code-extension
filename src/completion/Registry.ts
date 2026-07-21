@@ -6,6 +6,34 @@ import { toArray } from "@src/support/util";
 import * as vscode from "vscode";
 import { CompletionProvider, FeatureTagParam } from "..";
 
+/**
+ * The parser cannot read a string that is still being typed: `whereHas('prod` yields
+ * nothing at all. Cutting the text back to the opening quote gives it something valid,
+ * and the characters typed so far are still available from the document.
+ */
+const untilOpenString = (code: string): string | null => {
+    const quote = Math.max(code.lastIndexOf("'"), code.lastIndexOf('"'));
+
+    if (quote === -1 || quote === code.length - 1) {
+        return null;
+    }
+
+    const character = code[quote];
+    const occurrences = code.split(character).length - 1;
+
+    // An even count means every string is closed: nothing is being typed.
+    return occurrences % 2 === 0 ? null : code.slice(0, quote + 1);
+};
+
+/** The parser returns an empty array when it could not make sense of the code. */
+const parsedNothing = (result: AutocompleteResult | null): boolean => {
+    return (
+        !result ||
+        !result.result ||
+        (Array.isArray(result.result) && result.result.length === 0)
+    );
+};
+
 export class Registry implements vscode.CompletionItemProvider {
     private providers: CompletionProvider[] = [];
 
@@ -25,8 +53,14 @@ export class Registry implements vscode.CompletionItemProvider {
             new vscode.Range(0, 0, position.line, position.character),
         );
 
-        return parseForAutocomplete(docUntilPosition).then((parseResult) => {
-            if (parseResult === null) {
+        return parseForAutocomplete(docUntilPosition).then(async (result) => {
+            const truncated = untilOpenString(docUntilPosition);
+            const parseResult =
+                !parsedNothing(result) || truncated === null
+                    ? result
+                    : await parseForAutocomplete(truncated);
+
+            if (parsedNothing(parseResult) || parseResult === null) {
                 return [];
             }
 
