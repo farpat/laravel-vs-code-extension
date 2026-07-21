@@ -38,10 +38,27 @@ const toFind = (): FeatureTag => {
     }));
 };
 
-const relationAt = (className: string | null, name: string) => {
-    const model = className ? getModels().items[className] : null;
+/**
+ * Follows a dotted path such as `products.campaign`, moving to the related model at
+ * each step, and returns the relation the last segment refers to.
+ */
+const relationAt = (className: string | null, path: string) => {
+    let model = className ? getModels().items[className] : null;
+    const segments = path.split(".");
 
-    return model?.relations.find((relation) => relation.name === name) ?? null;
+    for (const name of segments.slice(0, -1)) {
+        const relation = model?.relations.find((r) => r.name === name);
+
+        model = relation ? getModels().items[relation.related] : null;
+
+        if (!model) {
+            return null;
+        }
+    }
+
+    const last = segments[segments.length - 1];
+
+    return model?.relations.find((r) => r.name === last) ?? null;
 };
 
 export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {
@@ -57,8 +74,19 @@ export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {
                 return null;
             }
 
+            // Underline only the last segment: `products.campaign` links `campaign`.
+            const full = detectedRange(param);
+            const dot = param.value.lastIndexOf(".");
+            const range =
+                dot === -1
+                    ? full
+                    : new vscode.Range(
+                          full.start.translate(0, dot + 1),
+                          full.end,
+                      );
+
             return new vscode.DocumentLink(
-                detectedRange(param),
+                range,
                 vscode.Uri.file(projectPath(relation.path)).with({
                     fragment: `L${relation.line}`,
                 }),
