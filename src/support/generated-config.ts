@@ -50,6 +50,7 @@ export type GeneratedConfigKey =
     | "route.hover"
     | "route.link"
     | "route.completion"
+    | "routeName.references"
     | "storage.link"
     | "storage.completion"
     | "storage.diagnostics"

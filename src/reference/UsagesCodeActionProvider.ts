@@ -2,6 +2,7 @@ import { hasUsages as configHasUsages } from "@src/features/config";
 import { hasUsages as envHasUsages } from "@src/features/env";
 import { hasUsages as jobHasUsages } from "@src/features/job";
 import { hasUsages as middlewareHasUsages } from "@src/features/middleware";
+import { hasUsages as routeNameHasUsages } from "@src/features/routeName";
 import { commandName } from "@src/commands";
 import { config as getConfig } from "@src/support/config";
 import { GeneratedConfigKey } from "@src/support/generated-config";
@@ -31,6 +32,11 @@ const sources: {
         configKey: "middleware.references",
         title: "Find middleware usages",
         hasUsages: middlewareHasUsages,
+    },
+    {
+        configKey: "routeName.references",
+        title: "Find route usages",
+        hasUsages: routeNameHasUsages,
     },
 ];
 

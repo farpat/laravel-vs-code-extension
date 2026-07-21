@@ -1415,6 +1415,12 @@
                     "generated": true,
                     "description": "Enable completion for route."
                 },
+                "Laravel.routeName.references": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable finding usages of route names."
+                },
                 "Laravel.storage.link": {
                     "type": "boolean",
                     "default": true,

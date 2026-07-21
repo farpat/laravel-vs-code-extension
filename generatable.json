@@ -97,5 +97,12 @@
         "features": [
             "references"
         ]
+    },
+    {
+        "type": "routeName",
+        "label": "route names",
+        "features": [
+            "references"
+        ]
     }
 ]
