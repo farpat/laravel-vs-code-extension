@@ -6,7 +6,7 @@ import { findHoverMatchesInDoc } from "@src/support/doc";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
 import { projectPath, relativePath } from "@src/support/project";
-import { findUsages } from "@src/support/usages";
+import { findUsages, Usage } from "@src/support/usages";
 import { attribute, contract, facade } from "@src/support/util";
 import { AutocompleteParsingResult } from "@src/types";
 import * as vscode from "vscode";
@@ -101,7 +101,7 @@ export const referenceProvider = async (
     doc: vscode.TextDocument,
     pos: vscode.Position,
     token: vscode.CancellationToken,
-): Promise<vscode.Location[]> => {
+): Promise<Usage[]> => {
     const keys = keysAtPosition(doc, pos);
 
     if (keys.length === 0) {

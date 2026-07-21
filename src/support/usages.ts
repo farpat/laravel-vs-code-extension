@@ -132,6 +132,12 @@ const candidateFiles = async (
     return candidates;
 };
 
+export interface Usage {
+    location: vscode.Location;
+    /** What the code does with the match, when the caller knows. */
+    category?: string;
+}
+
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const positionOf = (text: string, offset: number): vscode.Position => {
@@ -172,21 +178,21 @@ export const findUsages = async ({
     methods?: string[];
     /** Matched as-is, wherever they appear: `ForceJson::class`, for instance. */
     literals?: string[];
-    /** Raw expressions, each with exactly one capture group around what to highlight. */
-    patterns?: string[];
+    /** Raw expressions, each with one capture group, labelled by what they mean. */
+    patterns?: { category: string; pattern: string }[];
     /** Plain strings a file must contain to be worth scanning. */
     prefilter?: string[];
     withChildren?: boolean;
     token: vscode.CancellationToken;
-}): Promise<vscode.Location[]> => {
+}): Promise<Usage[]> => {
     const files = await getIndex();
     const candidates = await candidateFiles(
         needles,
         literals.concat(prefilter),
     );
-    const locations: vscode.Location[] = [];
+    const usages: Usage[] = [];
 
-    const patterns: string[] = [];
+    const patterns: { category?: string; pattern: string }[] = [];
 
     if (needles.length > 0 && methods.length > 0) {
         // One of the known methods, then the quoted key within its arguments. Nested
@@ -196,24 +202,24 @@ export const findUsages = async ({
         // `#[Route(..., middleware: 'dashboard.enabled')]`.
         const call = `\\b(?:${methods.map(escape).join("|")})\\s*[(:]`;
 
-        patterns.push(
-            `${call}[\\s\\S]{0,200}?(${keyPattern(needles, withChildren)})`,
-        );
+        patterns.push({
+            pattern: `${call}[\\s\\S]{0,200}?(${keyPattern(needles, withChildren)})`,
+        });
     }
 
     if (literals.length > 0) {
-        patterns.push(`(${literals.map(escape).join("|")})`);
+        patterns.push({ pattern: `(${literals.map(escape).join("|")})` });
     }
 
     patterns.push(...extraPatterns);
 
     if (patterns.length === 0) {
-        return locations;
+        return usages;
     }
 
     for (const file of candidates) {
         if (token.isCancellationRequested) {
-            return locations;
+            return usages;
         }
 
         const text = files.get(file.toString());
@@ -222,39 +228,64 @@ export const findUsages = async ({
             continue;
         }
 
-        const regex = new RegExp(patterns.join("|"), "g");
-        let match = regex.exec(text);
+        // One pass per category, so a match keeps the meaning of the pattern it came from.
+        for (const { category, pattern } of patterns) {
+            const regex = new RegExp(pattern, "gm");
+            let match = regex.exec(text);
 
-        while (match !== null) {
-            // Point at the key or class name, not at the start of the call.
-            const found = match.slice(1).find((group) => group !== undefined);
+            while (match !== null) {
+                // Point at the key or class name, not at the start of the call.
+                const found = match
+                    .slice(1)
+                    .find((group) => group !== undefined);
 
-            if (found) {
-                const quoted = found.startsWith("'") || found.startsWith('"');
-                const offset =
-                    match.index +
-                    match[0].lastIndexOf(found) +
-                    (quoted ? 1 : 0);
+                if (found) {
+                    const quoted =
+                        found.startsWith("'") || found.startsWith('"');
 
-                const start = positionOf(text, offset);
+                    const start = positionOf(
+                        text,
+                        match.index +
+                            match[0].lastIndexOf(found) +
+                            (quoted ? 1 : 0),
+                    );
 
-                locations.push(
-                    new vscode.Location(
-                        file,
-                        new vscode.Range(
-                            start,
-                            start.translate(
-                                0,
-                                quoted ? found.length - 2 : found.length,
+                    usages.push({
+                        category,
+                        location: new vscode.Location(
+                            file,
+                            new vscode.Range(
+                                start,
+                                start.translate(
+                                    0,
+                                    quoted ? found.length - 2 : found.length,
+                                ),
                             ),
                         ),
-                    ),
-                );
-            }
+                    });
+                }
 
-            match = regex.exec(text);
+                match = regex.exec(text);
+            }
         }
     }
 
-    return locations;
+    return dedupe(usages);
+};
+
+/** A line matching two categories keeps the first, as callers order them by relevance. */
+const dedupe = (usages: Usage[]): Usage[] => {
+    const seen = new Set<string>();
+
+    return usages.filter(({ location }) => {
+        const key = `${location.uri.toString()}:${location.range.start.line}`;
+
+        if (seen.has(key)) {
+            return false;
+        }
+
+        seen.add(key);
+
+        return true;
+    });
 };
