@@ -1463,6 +1463,12 @@
                     "generated": true,
                     "description": "Enable completion for translation."
                 },
+                "Laravel.translationKey.references": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable finding usages of translation keys."
+                },
                 "Laravel.view.diagnostics": {
                     "type": "boolean",
                     "default": true,
@@ -1486,6 +1492,12 @@
                     "default": true,
                     "generated": true,
                     "description": "Enable completion for view."
+                },
+                "Laravel.viewName.references": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable finding usages of views."
                 }
             }
         }

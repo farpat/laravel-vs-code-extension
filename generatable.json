@@ -104,5 +104,19 @@
         "features": [
             "references"
         ]
+    },
+    {
+        "type": "viewName",
+        "label": "views",
+        "features": [
+            "references"
+        ]
+    },
+    {
+        "type": "translationKey",
+        "label": "translation keys",
+        "features": [
+            "references"
+        ]
     }
 ]
