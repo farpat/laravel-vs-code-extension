@@ -1,5 +1,5 @@
 import { relativePath } from "@src/support/project";
-import { findUsages, Usage } from "@src/support/usages";
+import { findUsages, onClassDeclaration, Usage } from "@src/support/usages";
 import * as vscode from "vscode";
 
 /**
@@ -14,8 +14,15 @@ const classNameOf = (doc: vscode.TextDocument): string | null => {
     return name ? name[1] : null;
 };
 
-export const hasUsages = (doc: vscode.TextDocument): boolean => {
-    return DISPATCHABLE.test(doc.getText()) && classNameOf(doc) !== null;
+export const hasUsages = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): boolean => {
+    return (
+        onClassDeclaration(doc, pos) &&
+        DISPATCHABLE.test(doc.getText()) &&
+        classNameOf(doc) !== null
+    );
 };
 
 export const referenceProvider = async (

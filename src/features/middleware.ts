@@ -6,7 +6,7 @@ import { findHoverMatchesInDoc } from "@src/support/doc";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
 import { projectPath, relativePath } from "@src/support/project";
-import { findUsages, Usage } from "@src/support/usages";
+import { findUsages, onClassDeclaration, Usage } from "@src/support/usages";
 import { facade } from "@src/support/util";
 import { AutocompleteParsingResult } from "@src/types";
 import * as vscode from "vscode";
@@ -72,8 +72,11 @@ const isMiddleware = (doc: vscode.TextDocument): boolean => {
     );
 };
 
-export const hasUsages = (doc: vscode.TextDocument): boolean => {
-    return isMiddleware(doc);
+export const hasUsages = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): boolean => {
+    return onClassDeclaration(doc, pos) && isMiddleware(doc);
 };
 
 export const referenceProvider = async (
