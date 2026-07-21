@@ -69,8 +69,29 @@ const isCorrectIndexForMethod = (
     return true;
 };
 
+/**
+ * `config('app.url')` reads a key, `config(['app.url' => $value])` writes one: in the
+ * second form the key is the array key, so both name the same config entry.
+ */
+const processParam = <T>(
+    param: AutocompleteParsingResult.ContextValue,
+    cb: (value: AutocompleteParsingResult.StringValue) => T | null,
+) => {
+    if (param.type === "string") {
+        return cb(param);
+    }
+
+    return (param as AutocompleteParsingResult.ArrayValue).children
+        .map((child) => {
+            return child.hasKey && child.key?.type === "string"
+                ? cb(child.key)
+                : null;
+        })
+        .filter((i: T | null) => i !== null);
+};
+
 export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {
-    return detectInDoc<vscode.DocumentLink, "string">(
+    return detectInDoc<vscode.DocumentLink, "string" | "array">(
         doc,
         toFind,
         getConfigs,
@@ -79,21 +100,24 @@ export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {
                 return null;
             }
 
-            const configItem = getConfigs().items.configs.find(
-                (config) => config.name === param.value,
-            );
+            return processParam(param, (value) => {
+                const configItem = getConfigs().items.configs.find(
+                    (config) => config.name === value.value,
+                );
 
-            if (!configItem || !configItem.file) {
-                return null;
-            }
+                if (!configItem || !configItem.file) {
+                    return null;
+                }
 
-            return new vscode.DocumentLink(
-                detectedRange(param),
-                vscode.Uri.file(projectPath(configItem.file)).with({
-                    fragment: `L${configItem.line}`,
-                }),
-            );
+                return new vscode.DocumentLink(
+                    detectedRange(value),
+                    vscode.Uri.file(projectPath(configItem.file)).with({
+                        fragment: `L${configItem.line}`,
+                    }),
+                );
+            });
         },
+        ["string", "array"],
     );
 };
 
@@ -148,6 +172,7 @@ export const hoverProvider: HoverProvider = (
                 new vscode.MarkdownString(text.join("\n\n")),
             );
         },
+        ["string", "array"],
     );
 };
 
