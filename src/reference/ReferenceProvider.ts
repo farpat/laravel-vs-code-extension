@@ -1,5 +1,6 @@
 "use strict";
 
+import { referenceProvider as command } from "@src/features/command";
 import { referenceProvider as config } from "@src/features/config";
 import { referenceProvider as job } from "@src/features/job";
 import { referenceProvider as middleware } from "@src/features/middleware";
@@ -15,6 +16,7 @@ type ReferenceProviderFunc = (
 
 const allProviders: Partial<Record<GeneratedConfigKey, ReferenceProviderFunc>> =
     {
+        "command.references": command,
         "config.references": config,
         "job.references": job,
         "middleware.references": middleware,

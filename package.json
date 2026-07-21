@@ -1223,6 +1223,12 @@
                     "generated": true,
                     "description": "Enable completion for Artisan commands."
                 },
+                "Laravel.command.references": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable finding usages of Artisan commands."
+                },
                 "Laravel.config.diagnostics": {
                     "type": "boolean",
                     "default": true,

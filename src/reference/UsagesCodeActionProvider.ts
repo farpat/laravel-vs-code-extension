@@ -1,3 +1,4 @@
+import { hasUsages as commandHasUsages } from "@src/features/command";
 import { hasUsages as configHasUsages } from "@src/features/config";
 import { hasUsages as jobHasUsages } from "@src/features/job";
 import { hasUsages as middlewareHasUsages } from "@src/features/middleware";
@@ -11,6 +12,11 @@ const sources: {
     title: string;
     hasUsages: (doc: vscode.TextDocument, pos: vscode.Position) => boolean;
 }[] = [
+    {
+        configKey: "command.references",
+        title: "Find command usages",
+        hasUsages: commandHasUsages,
+    },
     {
         configKey: "config.references",
         title: "Find config usages",

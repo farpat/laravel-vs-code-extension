@@ -18,6 +18,7 @@ export type GeneratedConfigKey =
     | "command.hover"
     | "command.link"
     | "command.completion"
+    | "command.references"
     | "config.diagnostics"
     | "config.hover"
     | "config.link"

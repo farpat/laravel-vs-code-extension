@@ -5,7 +5,8 @@ import { config } from "@src/support/config";
 import { findHoverMatchesInDoc } from "@src/support/doc";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
-import { projectPath } from "@src/support/project";
+import { projectPath, relativePath } from "@src/support/project";
+import { findUsages } from "@src/support/usages";
 import { facade } from "@src/support/util";
 import * as vscode from "vscode";
 import {
@@ -49,6 +50,40 @@ const toFind: FeatureTag = [
 // (e.g. `Schedule::command('queue:work --stop-when-empty')`).
 const getName = (match: string) => {
     return match.split(" ").shift() ?? "";
+};
+
+/**
+ * Command names declared by the class in the given file.
+ */
+const namesForFile = (file: string): string[] => {
+    return getCommands()
+        .items.filter((command) => command.path === file)
+        .map((command) => command.name);
+};
+
+export const hasUsages = (doc: vscode.TextDocument): boolean => {
+    return namesForFile(relativePath(doc.uri.fsPath)).length > 0;
+};
+
+export const referenceProvider = async (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+    token: vscode.CancellationToken,
+): Promise<vscode.Location[]> => {
+    const names = namesForFile(relativePath(doc.uri.fsPath));
+
+    if (names.length === 0) {
+        return [];
+    }
+
+    const className = doc.getText().match(/^\s*(?:final\s+)?class\s+(\w+)/m);
+
+    return findUsages({
+        needles: names,
+        methods: ["call", "queue", "command"],
+        literals: className ? [`${className[1]}::class`] : [],
+        token,
+    });
 };
 
 export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {
