@@ -6,7 +6,7 @@ import { findHoverMatchesInDoc } from "@src/support/doc";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
 import { projectPath, relativePath } from "@src/support/project";
-import { findUsages } from "@src/support/usages";
+import { findUsages, Usage } from "@src/support/usages";
 import { facade } from "@src/support/util";
 import * as vscode from "vscode";
 import {
@@ -69,7 +69,7 @@ export const referenceProvider = async (
     doc: vscode.TextDocument,
     pos: vscode.Position,
     token: vscode.CancellationToken,
-): Promise<vscode.Location[]> => {
+): Promise<Usage[]> => {
     const names = namesForFile(relativePath(doc.uri.fsPath));
 
     if (names.length === 0) {
