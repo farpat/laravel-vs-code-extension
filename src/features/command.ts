@@ -6,7 +6,7 @@ import { findHoverMatchesInDoc } from "@src/support/doc";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
 import { projectPath, relativePath } from "@src/support/project";
-import { findUsages, Usage } from "@src/support/usages";
+import { findUsages, onClassDeclaration, Usage } from "@src/support/usages";
 import { facade } from "@src/support/util";
 import * as vscode from "vscode";
 import {
@@ -61,8 +61,14 @@ const namesForFile = (file: string): string[] => {
         .map((command) => command.name);
 };
 
-export const hasUsages = (doc: vscode.TextDocument): boolean => {
-    return namesForFile(relativePath(doc.uri.fsPath)).length > 0;
+export const hasUsages = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): boolean => {
+    return (
+        onClassDeclaration(doc, pos) &&
+        namesForFile(relativePath(doc.uri.fsPath)).length > 0
+    );
 };
 
 export const referenceProvider = async (
