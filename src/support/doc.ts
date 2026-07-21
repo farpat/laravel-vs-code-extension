@@ -94,11 +94,15 @@ export const findHoverMatchesInDoc = (
             }
 
             if (param.type === "array") {
-                const value = param.children.find(
-                    ({ value }) =>
-                        value?.type === "string" &&
-                        isInHoverRange(linkRange, value),
-                ) as AutocompleteParsingResult.StringValue | undefined;
+                // Keys matter as much as values: `config(['app.url' => $value])`
+                // names a config entry through the key.
+                const value = param.children
+                    .flatMap((child) => [child.key, child.value])
+                    .find(
+                        (candidate) =>
+                            candidate?.type === "string" &&
+                            isInHoverRange(linkRange, candidate),
+                    ) as AutocompleteParsingResult.StringValue | undefined;
 
                 if (!value) {
                     return null;
