@@ -65,24 +65,14 @@ export const findUsagesCommand = async () => {
         return;
     }
 
+    // No progress indicator: the search runs off an in-memory index and is over in
+    // milliseconds, so the indicator only ever flashed.
     const source = new vscode.CancellationTokenSource();
-
-    const locations = await vscode.window.withProgress(
-        {
-            location: vscode.ProgressLocation.Window,
-            title: "Laravel: searching usages",
-            cancellable: true,
-        },
-        (_progress, token) => {
-            token.onCancellationRequested(() => source.cancel());
-
-            return usagesAt(
-                editor.document,
-                editor.selection.active,
-                source.token,
-            );
-        },
-    );
+    const locations = await usagesAt(
+        editor.document,
+        editor.selection.active,
+        source.token,
+    ).finally(() => source.dispose());
 
     if (locations.length === 0) {
         vscode.window.showInformationMessage("No usages found.");
