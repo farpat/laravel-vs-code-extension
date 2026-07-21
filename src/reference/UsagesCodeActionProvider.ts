@@ -1,5 +1,6 @@
 import { hasUsages as commandHasUsages } from "@src/features/command";
 import { hasUsages as configHasUsages } from "@src/features/config";
+import { hasUsages as envHasUsages } from "@src/features/env";
 import { hasUsages as jobHasUsages } from "@src/features/job";
 import { hasUsages as middlewareHasUsages } from "@src/features/middleware";
 import { commandName } from "@src/commands";
@@ -21,6 +22,11 @@ const sources: {
         configKey: "config.references",
         title: "Find config usages",
         hasUsages: configHasUsages,
+    },
+    {
+        configKey: "env.references",
+        title: "Find env variable usages",
+        hasUsages: envHasUsages,
     },
     {
         configKey: "job.references",

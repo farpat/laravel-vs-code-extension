@@ -161,6 +161,13 @@ export async function activate(context: vscode.ExtensionContext) {
 
     const LANGUAGES = [PHP_LANGUAGE, ...BLADE_LANGUAGES];
 
+    // `.env` opens as plain text or ini depending on the editor's own detection.
+    const ENV_LANGUAGES = [
+        { scheme: "file", language: "plaintext" },
+        { scheme: "file", language: "ini" },
+        { scheme: "file", language: "dotenv" },
+    ];
+
     initVendorWatchers();
     watchForComposerChanges();
     warmUsagesIndex();
@@ -239,10 +246,13 @@ export async function activate(context: vscode.ExtensionContext) {
             vscode.languages.registerHoverProvider(LANGUAGES, provider),
         ),
         ...referenceProviders.map((provider) =>
-            vscode.languages.registerReferenceProvider(LANGUAGES, provider),
+            vscode.languages.registerReferenceProvider(
+                [...LANGUAGES, ...ENV_LANGUAGES],
+                provider,
+            ),
         ),
         vscode.languages.registerCodeActionsProvider(
-            LANGUAGES,
+            [...LANGUAGES, ...ENV_LANGUAGES],
             new UsagesCodeActionProvider(),
             {
                 providedCodeActionKinds:

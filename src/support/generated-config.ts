@@ -32,6 +32,7 @@ export type GeneratedConfigKey =
     | "env.hover"
     | "env.link"
     | "env.completion"
+    | "env.references"
     | "inertia.diagnostics"
     | "inertia.hover"
     | "inertia.link"

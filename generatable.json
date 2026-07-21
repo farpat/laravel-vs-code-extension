@@ -35,7 +35,14 @@
         "label": "controller actions"
     },
     {
-        "type": "env"
+        "type": "env",
+        "features": [
+            "diagnostics",
+            "hover",
+            "link",
+            "completion",
+            "references"
+        ]
     },
     {
         "type": "inertia",

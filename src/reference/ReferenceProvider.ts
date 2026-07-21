@@ -2,6 +2,7 @@
 
 import { referenceProvider as command } from "@src/features/command";
 import { referenceProvider as config } from "@src/features/config";
+import { referenceProvider as env } from "@src/features/env";
 import { referenceProvider as job } from "@src/features/job";
 import { referenceProvider as middleware } from "@src/features/middleware";
 import { GeneratedConfigKey } from "@src/support/generated-config";
@@ -19,6 +20,7 @@ const allProviders: Partial<Record<GeneratedConfigKey, ReferenceProviderFunc>> =
     {
         "command.references": command,
         "config.references": config,
+        "env.references": env,
         "job.references": job,
         "middleware.references": middleware,
     };

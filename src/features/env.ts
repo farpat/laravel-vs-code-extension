@@ -7,7 +7,8 @@ import { config } from "@src/support/config";
 import { findHoverMatchesInDoc } from "@src/support/doc";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
-import { projectPath } from "@src/support/project";
+import { projectPath, relativePath } from "@src/support/project";
+import { findUsages, Usage } from "@src/support/usages";
 import { support } from "@src/support/util";
 import * as vscode from "vscode";
 import {
@@ -29,6 +30,62 @@ const toFind: FeatureTag = [
         argumentIndex: 0,
     },
 ];
+
+/** Name of the variable declared on the cursor line of a `.env` file. */
+const nameAtPosition = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): string | null => {
+    if (!doc.uri.fsPath.split("/").pop()?.startsWith(".env")) {
+        return null;
+    }
+
+    const declaration = doc
+        .lineAt(pos.line)
+        .text.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=/);
+
+    return declaration ? declaration[1] : null;
+};
+
+export const hasUsages = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): boolean => {
+    return nameAtPosition(doc, pos) !== null;
+};
+
+export const referenceProvider = async (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+    token: vscode.CancellationToken,
+): Promise<Usage[]> => {
+    const name = nameAtPosition(doc, pos);
+
+    if (name === null) {
+        return [];
+    }
+
+    const usages = await findUsages({
+        needles: [name],
+        methods: ["env", "getenv"],
+        patterns: [
+            {
+                category: "Superglobal",
+                pattern: `\\$_(?:ENV|SERVER)\\s*\\[\\s*(['"]${name}['"])`,
+            },
+        ],
+        token,
+    });
+
+    // Laravel reads the environment through config files: anything else is a smell,
+    // because `php artisan config:cache` makes `env()` return null everywhere else.
+    return usages.map((usage) => ({
+        ...usage,
+        category: relativePath(usage.location.uri.fsPath).startsWith("config/")
+            ? "In config files"
+            : "Outside config files",
+    }));
+};
 
 export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {
     return detectInDoc<vscode.DocumentLink, "string">(
