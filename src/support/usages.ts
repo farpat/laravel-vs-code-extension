@@ -138,6 +138,20 @@ export interface Usage {
     category?: string;
 }
 
+const DECLARATION =
+    /^\s*(?:final\s+|abstract\s+|readonly\s+)*(?:class|interface|trait|enum)\s+\w+/;
+
+/**
+ * True when the cursor sits on the line declaring the class. Offering the search
+ * anywhere in the file puts it in the way while writing unrelated code.
+ */
+export const onClassDeclaration = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): boolean => {
+    return DECLARATION.test(doc.lineAt(pos.line).text);
+};
+
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const positionOf = (text: string, offset: number): vscode.Position => {
