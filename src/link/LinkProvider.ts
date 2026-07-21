@@ -12,6 +12,7 @@ import { linkProvider as livewireComponent } from "@src/features/livewireCompone
 import { linkProvider as middleware } from "@src/features/middleware";
 import { linkProvider as mix } from "@src/features/mix";
 import { linkProvider as paths } from "@src/features/paths";
+import { linkProvider as relation } from "@src/features/relation";
 import { linkProvider as route } from "@src/features/route";
 import { linkProvider as storage } from "@src/features/storage";
 import { linkProvider as translation } from "@src/features/translation";
@@ -39,6 +40,7 @@ const allProviders: Partial<Record<GeneratedConfigKey, LinkProviderType>> = {
     "middleware.link": middleware,
     "mix.link": mix,
     "paths.link": paths,
+    "relation.link": relation,
     "route.link": route,
     "storage.link": storage,
     "translation.link": translation,

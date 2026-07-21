@@ -1,0 +1,102 @@
+import { getModels } from "@src/repositories/models";
+import { findHoverMatchesInDoc } from "@src/support/doc";
+import { detectedRange, detectInDoc } from "@src/support/parser";
+import { projectPath } from "@src/support/project";
+import * as vscode from "vscode";
+import { FeatureTag, HoverProvider, LinkProvider } from "..";
+
+/**
+ * Methods taking a relation name as their first argument, as listed by the Eloquent
+ * completion provider.
+ */
+const RELATION_METHODS = [
+    "doesntHave",
+    "has",
+    "load",
+    "loadCount",
+    "loadMissing",
+    "orDoesntHave",
+    "orHas",
+    "orWhereDoesntHave",
+    "orWhereHas",
+    "whereDoesntHave",
+    "whereHas",
+    "with",
+    "withCount",
+    "withWhereHas",
+];
+
+/**
+ * Built from the models found in the project: a relation name only means something
+ * relative to the model the query started from.
+ */
+const toFind = (): FeatureTag => {
+    return Object.keys(getModels().items).map((className) => ({
+        class: className,
+        method: RELATION_METHODS,
+        argumentIndex: 0,
+    }));
+};
+
+const relationAt = (className: string | null, name: string) => {
+    const model = className ? getModels().items[className] : null;
+
+    return model?.relations.find((relation) => relation.name === name) ?? null;
+};
+
+export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {
+    return detectInDoc<vscode.DocumentLink, "string">(
+        doc,
+        toFind(),
+        getModels,
+        ({ param, item }) => {
+            // @ts-ignore
+            const relation = relationAt(item.className ?? null, param.value);
+
+            if (!relation?.path || !relation.line) {
+                return null;
+            }
+
+            return new vscode.DocumentLink(
+                detectedRange(param),
+                vscode.Uri.file(projectPath(relation.path)).with({
+                    fragment: `L${relation.line}`,
+                }),
+            );
+        },
+    );
+};
+
+export const hoverProvider: HoverProvider = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): vscode.ProviderResult<vscode.Hover> => {
+    return findHoverMatchesInDoc(
+        doc,
+        pos,
+        toFind(),
+        getModels,
+        (match, { item }) => {
+            // @ts-ignore
+            const relation = relationAt(item.className ?? null, match);
+
+            if (!relation) {
+                return null;
+            }
+
+            const text = [`\`${relation.type}\` → \`${relation.related}\``];
+
+            if (relation.path) {
+                text.push(
+                    `[${relation.path}](${vscode.Uri.file(
+                        projectPath(relation.path),
+                    ).with({ fragment: `L${relation.line}` })})`,
+                );
+            }
+
+            return new vscode.Hover(
+                new vscode.MarkdownString(text.join("\n\n")),
+            );
+        },
+    );
+};

@@ -169,9 +169,31 @@ $models = new class($factory) {
             ->toArray();
 
         $data['relations'] = collect($data['relations'])
-            ->map(fn($relation) => array_merge($relation, [
-                'snake_case' => \Illuminate\Support\Str::snake($relation['name']),
-            ]))
+            ->map(function ($relation) use ($reflection) {
+                $result = array_merge($relation, [
+                    'snake_case' => \Illuminate\Support\Str::snake($relation['name']),
+                    'path' => null,
+                    'line' => null,
+                ]);
+
+                // getMethod() resolves through traits and parent classes, so a relation
+                // declared outside the model itself still points at its real source.
+                if (!$reflection->hasMethod($relation['name'])) {
+                    return $result;
+                }
+
+                $method = $reflection->getMethod($relation['name']);
+                $file = $method->getFileName();
+
+                if ($file === false) {
+                    return $result;
+                }
+
+                return array_merge($result, [
+                    'path' => LaravelVsCode::relativePath($file),
+                    'line' => $method->getStartLine(),
+                ]);
+            })
             ->toArray();
 
         $data['path'] = LaravelVsCode::relativePath($reflection->getFileName() ?: '');

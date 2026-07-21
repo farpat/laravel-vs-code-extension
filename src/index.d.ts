@@ -106,6 +106,8 @@ declare namespace Eloquent {
         snake_case: string;
         type: string;
         related: string;
+        path: string | null;
+        line: number | null;
     }
 
     interface Event {

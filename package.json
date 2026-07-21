@@ -1362,6 +1362,18 @@
                     "generated": true,
                     "description": "Enable linking for paths."
                 },
+                "Laravel.relation.link": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable linking for Eloquent relations."
+                },
+                "Laravel.relation.hover": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable hover information for Eloquent relations."
+                },
                 "Laravel.route.diagnostics": {
                     "type": "boolean",
                     "default": true,

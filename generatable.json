@@ -69,5 +69,13 @@
             "completion",
             "diagnostics"
         ]
+    },
+    {
+        "type": "relation",
+        "label": "Eloquent relations",
+        "features": [
+            "link",
+            "hover"
+        ]
     }
 ]
