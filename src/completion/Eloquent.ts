@@ -326,22 +326,65 @@ export class Eloquent implements CompletionProvider {
             .concat(this.anyParamMethods);
     }
 
+    /**
+     * Follows a dotted path such as `products.category`: each segment moves to the
+     * related model, and completion applies to the segment being typed.
+     */
     private getRelationshipCompletionItems(
         result: AutocompleteResult,
         document: vscode.TextDocument,
         position: vscode.Position,
         model: EloquentType.Model,
     ): vscode.CompletionItem[] {
-        return this.getCompletionItems(
-            document,
-            position,
-            model.relations
-                .map((relation) => relation.name)
-                .filter(
-                    (name) => !result.currentParamArrayKeys().includes(name),
-                ),
-            vscode.CompletionItemKind.Value,
+        const word = document.getWordRangeAtPosition(position, wordMatchRegex);
+        const typed = word
+            ? document.getText(new vscode.Range(word.start, position))
+            : "";
+
+        const segments = typed.split(".");
+        let current: EloquentType.Model | undefined = model;
+
+        for (const name of segments.slice(0, -1)) {
+            const found: EloquentType.Relation | undefined =
+                current?.relations.find((relation) => relation.name === name);
+
+            current = found ? getModels().items[found.related] : undefined;
+
+            if (!current) {
+                return [];
+            }
+        }
+
+        const names = current.relations
+            .map((relation) => relation.name)
+            .filter((name) => !result.currentParamArrayKeys().includes(name));
+
+        if (segments.length === 1) {
+            return this.getCompletionItems(
+                document,
+                position,
+                names,
+                vscode.CompletionItemKind.Value,
+            );
+        }
+
+        // Only the last segment is replaced: the path typed so far stays put.
+        const lastDot = typed.lastIndexOf(".");
+        const range = new vscode.Range(
+            (word as vscode.Range).start.translate(0, lastDot + 1),
+            (word as vscode.Range).end,
         );
+
+        return names.map((name) => {
+            const item = new vscode.CompletionItem(
+                name,
+                vscode.CompletionItemKind.Value,
+            );
+
+            item.range = range;
+
+            return item;
+        });
     }
 
     private getAttributeCompletionItems(
