@@ -1,4 +1,5 @@
 import { usagesAt } from "@src/reference/ReferenceProvider";
+import { Usage } from "@src/support/usages";
 import { relativePath } from "@src/support/project";
 import * as vscode from "vscode";
 
@@ -19,34 +20,39 @@ const codeAt = async (location: vscode.Location): Promise<string> => {
  * Grouped by file: one separator holding the path, then two lines per usage. Repeating
  * the full path on every row squeezes the code out and is unreadable.
  */
-const toItems = async (locations: vscode.Location[]): Promise<UsageItem[]> => {
-    const sorted = [...locations].sort((a, b) =>
-        a.uri.fsPath === b.uri.fsPath
-            ? a.range.start.line - b.range.start.line
-            : a.uri.fsPath.localeCompare(b.uri.fsPath),
+const toItems = async (usages: Usage[]): Promise<UsageItem[]> => {
+    const sorted = [...usages].sort((a, b) =>
+        a.location.uri.fsPath === b.location.uri.fsPath
+            ? a.location.range.start.line - b.location.range.start.line
+            : a.location.uri.fsPath.localeCompare(b.location.uri.fsPath),
     );
 
+    // Grouped by what the code does with the key when the source says so, by file
+    // otherwise: a flat list of a dozen hits reads as noise either way.
+    const groupOf = (usage: Usage) =>
+        usage.category ?? relativePath(usage.location.uri.fsPath);
+
+    const groups = [...new Set(sorted.map(groupOf))];
     const items: UsageItem[] = [];
-    let currentFile = "";
 
-    for (const location of sorted) {
-        const file = relativePath(location.uri.fsPath);
-
-        if (file !== currentFile) {
-            currentFile = file;
-
-            items.push({
-                label: file,
-                kind: vscode.QuickPickItemKind.Separator,
-            });
-        }
+    for (const group of groups) {
+        const inGroup = sorted.filter((usage) => groupOf(usage) === group);
 
         items.push({
-            label: `$(file-code)  ${file.split("/").pop()}`,
-            description: `line ${location.range.start.line + 1}`,
-            detail: `        ${await codeAt(location)}`,
-            location,
+            label: `${group}${inGroup[0].category ? ` (${inGroup.length})` : ""}`,
+            kind: vscode.QuickPickItemKind.Separator,
         });
+
+        for (const { location } of inGroup) {
+            const file = relativePath(location.uri.fsPath);
+
+            items.push({
+                label: `$(file-code)  ${file.split("/").pop()}`,
+                description: `${file} · line ${location.range.start.line + 1}`,
+                detail: `        ${await codeAt(location)}`,
+                location,
+            });
+        }
     }
 
     return items;

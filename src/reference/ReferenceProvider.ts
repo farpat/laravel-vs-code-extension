@@ -6,13 +6,14 @@ import { referenceProvider as job } from "@src/features/job";
 import { referenceProvider as middleware } from "@src/features/middleware";
 import { GeneratedConfigKey } from "@src/support/generated-config";
 import { config as getConfig } from "@src/support/config";
+import { Usage } from "@src/support/usages";
 import * as vscode from "vscode";
 
 type ReferenceProviderFunc = (
     doc: vscode.TextDocument,
     pos: vscode.Position,
     token: vscode.CancellationToken,
-) => Promise<vscode.Location[]>;
+) => Promise<Usage[]>;
 
 const allProviders: Partial<Record<GeneratedConfigKey, ReferenceProviderFunc>> =
     {
@@ -29,7 +30,7 @@ export const usagesAt = async (
     doc: vscode.TextDocument,
     pos: vscode.Position,
     token: vscode.CancellationToken,
-): Promise<vscode.Location[]> => {
+): Promise<Usage[]> => {
     const results = await Promise.all(
         Object.entries(allProviders)
             .filter(([configKey]) =>
@@ -54,6 +55,8 @@ export const referenceProviders: vscode.ReferenceProvider[] = Object.entries(
             return [];
         }
 
-        return provider(doc, pos, token);
+        return provider(doc, pos, token).then((usages) =>
+            usages.map(({ location }) => location),
+        );
     },
 }));

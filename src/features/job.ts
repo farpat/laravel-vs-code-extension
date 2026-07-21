@@ -1,5 +1,5 @@
 import { relativePath } from "@src/support/project";
-import { findUsages } from "@src/support/usages";
+import { findUsages, Usage } from "@src/support/usages";
 import * as vscode from "vscode";
 
 /**
@@ -22,7 +22,7 @@ export const referenceProvider = async (
     doc: vscode.TextDocument,
     pos: vscode.Position,
     token: vscode.CancellationToken,
-): Promise<vscode.Location[]> => {
+): Promise<Usage[]> => {
     const name = classNameOf(doc);
 
     if (!name || !DISPATCHABLE.test(doc.getText())) {
@@ -31,18 +31,32 @@ export const referenceProvider = async (
 
     const self = relativePath(doc.uri.fsPath);
 
-    // Only the places that actually push the job: `new Job(...)` and `Job::dispatch()`.
-    // Imports and type hints are references, but they are not usages.
-    const locations = await findUsages({
+    // Ordered by what people look for: where the job actually runs, then what merely
+    // builds or asserts it. Imports and type hints are references, not usages.
+    const usages = await findUsages({
         patterns: [
-            `\\bnew\\s+\\\\?[\\w\\\\]*?(${name})\\s*\\(`,
-            `\\b(${name})::dispatch\\w*\\s*\\(`,
+            {
+                category: "Dispatched",
+                pattern: `\\bdispatch\\w*\\s*\\(\\s*new\\s+\\\\?[\\w\\\\]*?(${name})\\b`,
+            },
+            {
+                category: "Dispatched",
+                pattern: `\\b(${name})::dispatch\\w*\\s*\\(`,
+            },
+            {
+                category: "Asserted in tests",
+                pattern: `\\bassert\\w*\\s*\\(\\s*\\\\?[\\w\\\\]*?(${name})::class`,
+            },
+            {
+                category: "Instantiated",
+                pattern: `\\bnew\\s+\\\\?[\\w\\\\]*?(${name})\\s*\\(`,
+            },
         ],
         prefilter: [name],
         token,
     });
 
-    return locations.filter(
-        (location) => relativePath(location.uri.fsPath) !== self,
+    return usages.filter(
+        ({ location }) => relativePath(location.uri.fsPath) !== self,
     );
 };
