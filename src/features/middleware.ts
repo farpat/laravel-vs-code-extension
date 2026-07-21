@@ -5,7 +5,8 @@ import { config } from "@src/support/config";
 import { findHoverMatchesInDoc } from "@src/support/doc";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
-import { projectPath } from "@src/support/project";
+import { projectPath, relativePath } from "@src/support/project";
+import { findUsages } from "@src/support/usages";
 import { facade } from "@src/support/util";
 import { AutocompleteParsingResult } from "@src/types";
 import * as vscode from "vscode";
@@ -39,6 +40,59 @@ const processParam = <T>(
             return value?.type === "string" ? cb(value) : null;
         })
         .filter((i: T | null) => i !== null);
+};
+
+/**
+ * Aliases registered for the given file. Group names are left out on purpose: a class
+ * belonging to a group is not what `Route::middleware('api')` refers to.
+ */
+const aliasesForFile = (file: string): string[] => {
+    return Object.entries(getMiddleware().items)
+        .filter(([, item]) => item.path === file)
+        .map(([alias]) => alias);
+};
+
+/**
+ * `ForceJson::class` also matches `\App\Http\Middleware\ForceJson::class`, so the short
+ * name is enough to catch both ways of registering a middleware.
+ */
+const classReference = (doc: vscode.TextDocument): string | null => {
+    const name = doc.getText().match(/^\s*(?:final\s+)?class\s+(\w+)/m);
+
+    return name ? `${name[1]}::class` : null;
+};
+
+const isMiddleware = (doc: vscode.TextDocument): boolean => {
+    const file = relativePath(doc.uri.fsPath);
+
+    return Object.values(getMiddleware().items).some(
+        (item) =>
+            item.path === file ||
+            item.groups.some((group) => group.path === file),
+    );
+};
+
+export const hasUsages = (doc: vscode.TextDocument): boolean => {
+    return isMiddleware(doc);
+};
+
+export const referenceProvider = async (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+    token: vscode.CancellationToken,
+): Promise<vscode.Location[]> => {
+    if (!isMiddleware(doc)) {
+        return [];
+    }
+
+    const reference = classReference(doc);
+
+    return findUsages({
+        needles: aliasesForFile(relativePath(doc.uri.fsPath)),
+        methods: ["middleware", "withoutMiddleware"],
+        literals: reference ? [reference] : [],
+        token,
+    });
 };
 
 export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {

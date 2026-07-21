@@ -3,7 +3,7 @@
     "publisher": "laravel",
     "displayName": "Laravel",
     "description": "Official VS Code extension for Laravel",
-    "version": "1.7.0",
+    "version": "1.99.0",
     "engines": {
         "vscode": "^1.89.0"
     },
@@ -1000,6 +1000,11 @@
                 "command": "laravel.docker.configure",
                 "title": "Configure Docker Environment",
                 "category": "Laravel"
+            },
+            {
+                "command": "laravel.findUsages",
+                "title": "Find usages",
+                "category": "Laravel"
             }
         ],
         "configuration": {
@@ -1242,6 +1247,12 @@
                     "generated": true,
                     "description": "Enable completion for config."
                 },
+                "Laravel.config.references": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable finding usages of config."
+                },
                 "Laravel.controllerAction.diagnostics": {
                     "type": "boolean",
                     "default": true,
@@ -1314,6 +1325,12 @@
                     "generated": true,
                     "description": "Enable completion for Inertia."
                 },
+                "Laravel.job.references": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable finding usages of dispatchable jobs."
+                },
                 "Laravel.livewireComponent.link": {
                     "type": "boolean",
                     "default": true,
@@ -1355,6 +1372,12 @@
                     "default": true,
                     "generated": true,
                     "description": "Enable completion for middleware."
+                },
+                "Laravel.middleware.references": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable finding usages of middleware."
                 },
                 "Laravel.mix.diagnostics": {
                     "type": "boolean",

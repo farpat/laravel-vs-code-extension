@@ -9,6 +9,7 @@ import { initClient } from "./blade/client";
 import { commandName, openFileCommand } from "./commands";
 import { generateNamespaceCommand } from "./commands/generateNamespace";
 import { goToRouteCommand } from "./commands/goToRoute";
+import { findUsagesCommand } from "./reference/findUsagesCommand";
 import {
     pintCommands,
     PintEditProvider,
@@ -45,6 +46,7 @@ import {
     initVendorWatchers,
 } from "./support/php";
 import { hasWorkspace, projectPathExists } from "./support/project";
+import { warmUsagesIndex } from "./support/usages";
 import { cleanUpTemp } from "./support/util";
 import {
     registerArtisanCommands,
@@ -103,6 +105,10 @@ export async function activate(context: vscode.ExtensionContext) {
             commandName("laravel.goToRoute"),
             goToRouteCommand,
         ),
+        vscode.commands.registerCommand(
+            commandName("laravel.findUsages"),
+            findUsagesCommand,
+        ),
     );
 
     if (!shouldActivate()) {
@@ -127,6 +133,8 @@ export async function activate(context: vscode.ExtensionContext) {
         { viteEnvCodeActionProvider },
         { hoverProviders },
         { linkProviders },
+        { referenceProviders },
+        { UsagesCodeActionProvider },
     ] = await Promise.all([
         import("./completion/Registry.js"),
         import("./completion/CompletionProvider.js"),
@@ -140,6 +148,8 @@ export async function activate(context: vscode.ExtensionContext) {
         import("./features/env.js"),
         import("./hover/HoverProvider.js"),
         import("./link/LinkProvider.js"),
+        import("./reference/ReferenceProvider.js"),
+        import("./reference/UsagesCodeActionProvider.js"),
     ]);
 
     console.log("Laravel VS Code Started...");
@@ -153,6 +163,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
     initVendorWatchers();
     watchForComposerChanges();
+    warmUsagesIndex();
     setParserBinaryPath(context);
 
     const TRIGGER_CHARACTERS = ["'", '"'];
@@ -226,6 +237,17 @@ export async function activate(context: vscode.ExtensionContext) {
         ),
         ...hoverProviders.map((provider) =>
             vscode.languages.registerHoverProvider(LANGUAGES, provider),
+        ),
+        ...referenceProviders.map((provider) =>
+            vscode.languages.registerReferenceProvider(LANGUAGES, provider),
+        ),
+        vscode.languages.registerCodeActionsProvider(
+            LANGUAGES,
+            new UsagesCodeActionProvider(),
+            {
+                providedCodeActionKinds:
+                    UsagesCodeActionProvider.providedCodeActionKinds,
+            },
         ),
         // ...testRunnerCommands,
         // testController,

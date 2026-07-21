@@ -1,0 +1,260 @@
+import { createFileWatcher } from "@src/support/fileWatcher";
+import * as vscode from "vscode";
+
+const EXCLUDED = "{**/vendor/**,**/node_modules/**,**/storage/**,**/public/**}";
+const READ_BATCH_SIZE = 50;
+const PROGRESS_DELAY = 400;
+
+/**
+ * Contents of every project PHP file, kept between searches. Reading them again on each
+ * search is what makes "find usages" feel slow on a large project.
+ */
+let index: Map<string, string> | null = null;
+let indexing: Promise<Map<string, string>> | null = null;
+let watching = false;
+
+const readFile = async (uri: vscode.Uri): Promise<[string, string] | null> => {
+    try {
+        const content = await vscode.workspace.fs.readFile(uri);
+
+        return [uri.toString(), Buffer.from(content).toString("utf8")];
+    } catch (error) {
+        return null;
+    }
+};
+
+const watchFiles = () => {
+    if (watching) {
+        return;
+    }
+
+    watching = true;
+
+    createFileWatcher("**/*.php", (uri) => {
+        index?.delete(uri.toString());
+    });
+};
+
+/**
+ * Only shown once the scan is slow enough to be noticed, so small projects do not get a
+ * status bar flicker on every window reload.
+ */
+const progress = (total: number) => {
+    const item = vscode.window.createStatusBarItem(
+        vscode.StatusBarAlignment.Left,
+    );
+
+    const timer = setTimeout(() => item.show(), PROGRESS_DELAY);
+
+    return {
+        update: (done: number) => {
+            item.text = `$(sync~spin) Laravel: indexing ${done}/${total} files`;
+        },
+        done: () => {
+            clearTimeout(timer);
+            item.dispose();
+        },
+    };
+};
+
+const buildIndex = async (): Promise<Map<string, string>> => {
+    const files = await vscode.workspace.findFiles("**/*.php", EXCLUDED);
+    const built = new Map<string, string>();
+    const status = progress(files.length);
+
+    try {
+        for (let i = 0; i < files.length; i += READ_BATCH_SIZE) {
+            status.update(i);
+
+            const batch = await Promise.all(
+                files.slice(i, i + READ_BATCH_SIZE).map(readFile),
+            );
+
+            batch.forEach((entry) => {
+                if (entry) {
+                    built.set(entry[0], entry[1]);
+                }
+            });
+        }
+    } finally {
+        status.done();
+    }
+
+    watchFiles();
+
+    return built;
+};
+
+const getIndex = async (): Promise<Map<string, string>> => {
+    if (index) {
+        return index;
+    }
+
+    indexing ??= buildIndex().then((built) => {
+        index = built;
+        indexing = null;
+
+        return built;
+    });
+
+    return indexing;
+};
+
+/**
+ * Read every PHP file once, in the background, so the first search does not pay for it.
+ */
+export const warmUsagesIndex = () => {
+    getIndex();
+};
+
+/**
+ * Files are pre-filtered with a plain text search before the parser runs on them:
+ * scanning the index is cheap, parsing every file is not.
+ */
+const candidateFiles = async (
+    needles: string[],
+    literals: string[],
+): Promise<vscode.Uri[]> => {
+    const files = await getIndex();
+    const candidates: vscode.Uri[] = [];
+
+    // Quoted, so `app.name` does not drag in every file merely mentioning those words.
+    const wanted = needles
+        .flatMap((needle) => [`'${needle}`, `"${needle}`])
+        .concat(literals);
+
+    for (const [uri, text] of files) {
+        if (wanted.some((needle) => text.includes(needle))) {
+            candidates.push(vscode.Uri.parse(uri));
+        }
+    }
+
+    return candidates;
+};
+
+const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const positionOf = (text: string, offset: number): vscode.Position => {
+    const before = text.slice(0, offset);
+    const line = before.split("\n").length - 1;
+    const lineStart = before.lastIndexOf("\n") + 1;
+
+    return new vscode.Position(line, offset - lineStart);
+};
+
+/**
+ * Matches `config('app.name')`, `Config::get('app.name')` and `middleware(['auth:api'])`
+ * alike: one of the known methods, then the quoted key somewhere in its arguments.
+ *
+ * The PHP parser would be more exact, but it costs one process per file, which is far
+ * too slow to run over a whole project while the user waits.
+ */
+const keyPattern = (needles: string[], withChildren: boolean) => {
+    const key = needles.map(escape).join("|");
+
+    // `config('app.providers')` also covers `config('app.providers.0')`.
+    return `['"](?:${key})${withChildren ? "(?:\\.[^'\"]*)?" : ""}['"]`;
+};
+
+/**
+ * Find every call site referring to one of `needles` through one of `methods`.
+ */
+export const findUsages = async ({
+    needles = [],
+    methods = [],
+    literals = [],
+    patterns: extraPatterns = [],
+    prefilter = [],
+    withChildren = false,
+    token,
+}: {
+    needles?: string[];
+    methods?: string[];
+    /** Matched as-is, wherever they appear: `ForceJson::class`, for instance. */
+    literals?: string[];
+    /** Raw expressions, each with exactly one capture group around what to highlight. */
+    patterns?: string[];
+    /** Plain strings a file must contain to be worth scanning. */
+    prefilter?: string[];
+    withChildren?: boolean;
+    token: vscode.CancellationToken;
+}): Promise<vscode.Location[]> => {
+    const files = await getIndex();
+    const candidates = await candidateFiles(
+        needles,
+        literals.concat(prefilter),
+    );
+    const locations: vscode.Location[] = [];
+
+    const patterns: string[] = [];
+
+    if (needles.length > 0 && methods.length > 0) {
+        // One of the known methods, then the quoted key within its arguments. Nested
+        // calls are allowed in between: `middleware(['guest:'.config('x'), 'alias'])`.
+        //
+        // `(` covers calls, `:` covers named arguments, as used by route attributes:
+        // `#[Route(..., middleware: 'dashboard.enabled')]`.
+        const call = `\\b(?:${methods.map(escape).join("|")})\\s*[(:]`;
+
+        patterns.push(
+            `${call}[\\s\\S]{0,200}?(${keyPattern(needles, withChildren)})`,
+        );
+    }
+
+    if (literals.length > 0) {
+        patterns.push(`(${literals.map(escape).join("|")})`);
+    }
+
+    patterns.push(...extraPatterns);
+
+    if (patterns.length === 0) {
+        return locations;
+    }
+
+    for (const file of candidates) {
+        if (token.isCancellationRequested) {
+            return locations;
+        }
+
+        const text = files.get(file.toString());
+
+        if (!text) {
+            continue;
+        }
+
+        const regex = new RegExp(patterns.join("|"), "g");
+        let match = regex.exec(text);
+
+        while (match !== null) {
+            // Point at the key or class name, not at the start of the call.
+            const found = match.slice(1).find((group) => group !== undefined);
+
+            if (found) {
+                const quoted = found.startsWith("'") || found.startsWith('"');
+                const offset =
+                    match.index +
+                    match[0].lastIndexOf(found) +
+                    (quoted ? 1 : 0);
+
+                const start = positionOf(text, offset);
+
+                locations.push(
+                    new vscode.Location(
+                        file,
+                        new vscode.Range(
+                            start,
+                            start.translate(
+                                0,
+                                quoted ? found.length - 2 : found.length,
+                            ),
+                        ),
+                    ),
+                );
+            }
+
+            match = regex.exec(text);
+        }
+    }
+
+    return locations;
+};

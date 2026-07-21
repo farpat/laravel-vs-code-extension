@@ -11,10 +11,24 @@
     },
     {
         "type": "command",
-        "label": "Artisan commands"
+        "label": "Artisan commands",
+        "features": [
+            "diagnostics",
+            "hover",
+            "link",
+            "completion",
+            "references"
+        ]
     },
     {
-        "type": "config"
+        "type": "config",
+        "features": [
+            "diagnostics",
+            "hover",
+            "link",
+            "completion",
+            "references"
+        ]
     },
     {
         "type": "controllerAction",
@@ -28,7 +42,14 @@
         "label": "Inertia"
     },
     {
-        "type": "middleware"
+        "type": "middleware",
+        "features": [
+            "diagnostics",
+            "hover",
+            "link",
+            "completion",
+            "references"
+        ]
     },
     {
         "type": "mix"
@@ -72,6 +93,13 @@
             "link",
             "completion",
             "diagnostics"
+        ]
+    },
+    {
+        "type": "job",
+        "label": "dispatchable jobs",
+        "features": [
+            "references"
         ]
     }
 ]
