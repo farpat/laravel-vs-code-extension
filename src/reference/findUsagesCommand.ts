@@ -1,5 +1,5 @@
 import { usagesAt } from "@src/reference/ReferenceProvider";
-import { Usage } from "@src/support/usages";
+import { indexedLine, Usage } from "@src/support/usages";
 import { relativePath } from "@src/support/project";
 import * as vscode from "vscode";
 
@@ -10,8 +10,8 @@ interface UsageItem extends vscode.QuickPickItem {
 }
 
 const codeAt = async (location: vscode.Location): Promise<string> => {
-    const doc = await vscode.workspace.openTextDocument(location.uri);
-    const code = doc.lineAt(location.range.start.line).text.trim();
+    const line = await indexedLine(location.uri, location.range.start.line);
+    const code = (line ?? "").trim();
 
     return code.length > MAX_LABEL ? `${code.slice(0, MAX_LABEL)}…` : code;
 };

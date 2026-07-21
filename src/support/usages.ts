@@ -101,6 +101,19 @@ const getIndex = async (): Promise<Map<string, string>> => {
 };
 
 /**
+ * Line of an indexed file, without opening a document: opening one wakes up every
+ * language server on that file, which is a lot of work just to preview a line.
+ */
+export const indexedLine = async (
+    uri: vscode.Uri,
+    line: number,
+): Promise<string | null> => {
+    const text = (await getIndex()).get(uri.toString());
+
+    return text ? (text.split("\n")[line] ?? null) : null;
+};
+
+/**
  * Read every PHP file once, in the background, so the first search does not pay for it.
  */
 export const warmUsagesIndex = () => {
