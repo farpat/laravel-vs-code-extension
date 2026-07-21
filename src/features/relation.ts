@@ -74,19 +74,8 @@ export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {
                 return null;
             }
 
-            // Underline only the last segment: `products.campaign` links `campaign`.
-            const full = detectedRange(param);
-            const dot = param.value.lastIndexOf(".");
-            const range =
-                dot === -1
-                    ? full
-                    : new vscode.Range(
-                          full.start.translate(0, dot + 1),
-                          full.end,
-                      );
-
             return new vscode.DocumentLink(
-                range,
+                detectedRange(param),
                 vscode.Uri.file(projectPath(relation.path)).with({
                     fragment: `L${relation.line}`,
                 }),
