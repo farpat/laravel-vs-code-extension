@@ -402,6 +402,10 @@
                     "command": "laravel.artisan.vendorPublish",
                     "when": "config.Laravel.artisanCommands.commandPalette",
                     "group": "laravel"
+                },
+                {
+                    "command": "laravel.showEventListeners",
+                    "when": "editorLangId == php"
                 }
             ],
             "editor/context": [
@@ -999,6 +1003,11 @@
             {
                 "command": "laravel.docker.configure",
                 "title": "Configure Docker Environment",
+                "category": "Laravel"
+            },
+            {
+                "command": "laravel.showEventListeners",
+                "title": "Show event listeners",
                 "category": "Laravel"
             }
         ],
