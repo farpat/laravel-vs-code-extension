@@ -7,6 +7,10 @@ import { LanguageClient } from "vscode-languageclient/node";
 import { bladeSpacer } from "./blade/bladeSpacer";
 import { initClient } from "./blade/client";
 import { commandName, openFileCommand } from "./commands";
+import {
+    EventListenersCodeActionProvider,
+    showListeners,
+} from "./features/eventListeners";
 import { generateNamespaceCommand } from "./commands/generateNamespace";
 import { goToRouteCommand } from "./commands/goToRoute";
 import { findUsagesCommand } from "./reference/findUsagesCommand";
@@ -266,6 +270,18 @@ export async function activate(context: vscode.ExtensionContext) {
                 providedCodeActionKinds:
                     CodeActionProvider.providedCodeActionKinds,
             },
+        ),
+        vscode.languages.registerCodeActionsProvider(
+            [{ scheme: "file", language: "php" }],
+            new EventListenersCodeActionProvider(),
+            {
+                providedCodeActionKinds:
+                    EventListenersCodeActionProvider.providedCodeActionKinds,
+            },
+        ),
+        vscode.commands.registerCommand(
+            commandName("laravel.showEventListeners"),
+            showListeners,
         ),
         vscode.languages.registerCodeActionsProvider(
             [

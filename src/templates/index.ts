@@ -5,6 +5,7 @@ import bladeDirectives from "./blade-directives";
 import bootstrapLaravel from "./bootstrap-laravel";
 import commands from "./commands";
 import configs from "./configs";
+import events from "./events";
 import inertia from "./inertia";
 import middleware from "./middleware";
 import models from "./models";
@@ -22,6 +23,7 @@ const templates = {
     bootstrapLaravel,
     commands,
     configs,
+    events,
     inertia,
     middleware,
     models,

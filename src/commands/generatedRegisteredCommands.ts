@@ -77,4 +77,5 @@ export type RegisteredCommand =
     | "laravel.artisan.vendorPublish"
     | "laravel.docker.configure"
     | "laravel.findUsages"
+    | "laravel.showEventListeners"
     | "laravel.open";
