@@ -1,6 +1,10 @@
 import * as assert from "assert";
 import * as vscode from "vscode";
-import { assertCompletions } from "./assertions";
+import {
+    assertCompletions,
+    assertDiagnostics,
+    assertLinks,
+} from "./assertions";
 import { activateExtension, getCompletions, uri } from "./helper";
 
 const fixture = "app/request-input-helper.php";
@@ -52,5 +56,34 @@ suite("Request Input Test Suite", () => {
             !labels.includes("display_name"),
             `Should not suggest an input of another method. Got: ${labels.join(", ")}`,
         );
+    });
+
+    test("provides links to where the input is declared", async () => {
+        await assertLinks({
+            doc: await vscode.workspace.openTextDocument(uri(fixture)),
+            lines: [
+                {
+                    line: "$request->has('email');",
+                    target: "app/request-input-helper.php",
+                },
+                {
+                    line: "$request->has('title');",
+                    target: "app/Http/Requests/RequestInputRequest.php",
+                },
+            ],
+        });
+    });
+
+    test("provides diagnostics for an input that is never validated", async () => {
+        await assertDiagnostics({
+            doc: await vscode.workspace.openTextDocument(uri(fixture)),
+            lines: [
+                {
+                    line: "$request->validated('missing_input');",
+                    code: "request_input",
+                    contains: ["missing_input", "not found"],
+                },
+            ],
+        });
     });
 });
