@@ -53,6 +53,7 @@ export type GeneratedConfigKey =
     | "paths.link"
     | "relation.link"
     | "relation.hover"
+    | "requestInput.completion"
     | "route.diagnostics"
     | "route.hover"
     | "route.link"

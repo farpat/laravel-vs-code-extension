@@ -6,6 +6,7 @@ import bootstrapLaravel from "./bootstrap-laravel";
 import commands from "./commands";
 import configs from "./configs";
 import events from "./events";
+import formRequests from "./form-requests";
 import inertia from "./inertia";
 import middleware from "./middleware";
 import models from "./models";
@@ -24,6 +25,7 @@ const templates = {
     commands,
     configs,
     events,
+    formRequests,
     inertia,
     middleware,
     models,

@@ -137,5 +137,12 @@
         "features": [
             "references"
         ]
+    },
+    {
+        "type": "requestInput",
+        "label": "request input keys",
+        "features": [
+            "completion"
+        ]
     }
 ]
