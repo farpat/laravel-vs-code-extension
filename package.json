@@ -1368,6 +1368,18 @@
                     "generated": true,
                     "description": "Enable completion for request input keys."
                 },
+                "Laravel.requestInput.link": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable linking for request input keys."
+                },
+                "Laravel.requestInput.diagnostics": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable diagnostics for request input keys."
+                },
                 "Laravel.route.diagnostics": {
                     "type": "boolean",
                     "default": true,

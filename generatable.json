@@ -74,7 +74,9 @@
         "type": "requestInput",
         "label": "request input keys",
         "features": [
-            "completion"
+            "completion",
+            "link",
+            "diagnostics"
         ]
     }
 ]

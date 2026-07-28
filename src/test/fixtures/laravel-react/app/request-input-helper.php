@@ -32,5 +32,6 @@ class RequestInputHelper
     {
         $request->has('title');
         $request->date('published_at');
+        $request->validated('missing_input');
     }
 }

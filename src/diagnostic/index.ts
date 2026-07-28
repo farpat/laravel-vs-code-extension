@@ -18,7 +18,8 @@ export type DiagnosticCode =
     | "route"
     | "translation"
     | "view"
-    | "storage_disk";
+    | "storage_disk"
+    | "request_input";
 
 export type NotFoundCode = DiagnosticCode | DiagnosticCodeWithTarget;
 

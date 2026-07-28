@@ -1,12 +1,14 @@
+import { notFound } from "@src/diagnostic";
 import AutocompleteResult from "@src/parser/AutocompleteResult";
 import { getFormRequests } from "@src/repositories/formRequests";
 import { config } from "@src/support/config";
-import { detect } from "@src/support/parser";
+import { detect, detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
+import { projectPath } from "@src/support/project";
 import { facade } from "@src/support/util";
 import { AutocompleteParsingResult } from "@src/types";
 import * as vscode from "vscode";
-import { CompletionProvider, FeatureTag } from "..";
+import { CompletionProvider, FeatureTag, LinkProvider } from "..";
 
 /** Every way the current request is reached: injected, helper, facade. */
 export const requestClasses = [
@@ -52,10 +54,25 @@ const toFind: FeatureTag = {
     argumentIndex: 0,
 };
 
+/**
+ * A form request is a class of the project, so it cannot be part of a list written here:
+ * the classes to look for are the ones the application declares.
+ */
+const toFindOn = (methods: string[]): FeatureTag => [
+    { class: requestClasses, method: methods, argumentIndex: 0 },
+    {
+        class: Object.keys(getFormRequests().items),
+        method: methods,
+        argumentIndex: 0,
+    },
+];
+
 export interface InputKey {
     name: string;
     rules: string;
     line: number;
+    /** Set when the input is declared outside of the document being edited. */
+    path?: string;
 }
 
 /** Calls declaring the inputs of the current request, with the index of their rules. */
@@ -183,7 +200,10 @@ export const formRequestKeys = (className: string | null): InputKey[] => {
         return [];
     }
 
-    return formRequest.keys;
+    return formRequest.keys.map((key) => ({
+        ...key,
+        path: formRequest.path,
+    }));
 };
 
 /**
@@ -206,6 +226,98 @@ const uniqueByName = (keys: InputKey[]): InputKey[] => {
 
         return true;
     });
+};
+
+/**
+ * `items.*.id` declares `items.0.id`, and a declared `address` covers `address.city`:
+ * an input is only reported as unknown when nothing could have declared it.
+ */
+const isDeclared = (keys: InputKey[], name: string): boolean => {
+    const asDeclared = name.replace(/\.\d+(?=\.|$)/g, ".*");
+
+    return keys.some((key) => {
+        return (
+            key.name === name ||
+            key.name === asDeclared ||
+            asDeclared.startsWith(`${key.name}.`)
+        );
+    });
+};
+
+export const linkProvider: LinkProvider = async (doc: vscode.TextDocument) => {
+    const declaredInDoc = await inlineKeys(doc);
+
+    return detectInDoc<vscode.DocumentLink, "string">(
+        doc,
+        toFindOn(readingMethods),
+        getFormRequests,
+        ({ param, item }) => {
+            if (!param.start) {
+                return null;
+            }
+
+            const key = keysAt(
+                doc,
+                declaredInDoc,
+                param.start.line,
+                // @ts-ignore
+                item.className ?? null,
+            ).find((candidate) => candidate.name === param.value);
+
+            if (!key) {
+                return null;
+            }
+
+            const uri = key.path
+                ? vscode.Uri.file(projectPath(key.path))
+                : doc.uri;
+
+            return new vscode.DocumentLink(
+                detectedRange(param),
+                uri.with({ fragment: `L${key.line + 1}` }),
+            );
+        },
+    );
+};
+
+/**
+ * Only inputs read through `validated()` are checked: any other read may legitimately
+ * reach an input the current validation says nothing about, a query string for instance.
+ */
+export const diagnosticProvider = async (
+    doc: vscode.TextDocument,
+): Promise<vscode.Diagnostic[]> => {
+    const declaredInDoc = await inlineKeys(doc);
+
+    return detectInDoc<vscode.Diagnostic, "string">(
+        doc,
+        toFindOn(["validated"]),
+        getFormRequests,
+        ({ param, item }) => {
+            if (!param.start || param.value === "") {
+                return null;
+            }
+
+            const keys = keysAt(
+                doc,
+                declaredInDoc,
+                param.start.line,
+                // @ts-ignore
+                item.className ?? null,
+            );
+
+            if (keys.length === 0 || isDeclared(keys, param.value)) {
+                return null;
+            }
+
+            return notFound(
+                "Request input",
+                param.value,
+                detectedRange(param),
+                "request_input",
+            );
+        },
+    );
 };
 
 export const completionProvider: CompletionProvider = {
