@@ -1362,6 +1362,12 @@
                     "generated": true,
                     "description": "Enable linking for paths."
                 },
+                "Laravel.requestInput.completion": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable completion for request input keys."
+                },
                 "Laravel.route.diagnostics": {
                     "type": "boolean",
                     "default": true,

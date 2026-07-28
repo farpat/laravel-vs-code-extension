@@ -42,6 +42,7 @@ export type GeneratedConfigKey =
     | "mix.link"
     | "mix.completion"
     | "paths.link"
+    | "requestInput.completion"
     | "route.diagnostics"
     | "route.hover"
     | "route.link"

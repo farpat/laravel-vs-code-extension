@@ -4,6 +4,7 @@ import bladeComponents from "./blade-components";
 import bladeDirectives from "./blade-directives";
 import bootstrapLaravel from "./bootstrap-laravel";
 import configs from "./configs";
+import formRequests from "./form-requests";
 import inertia from "./inertia";
 import middleware from "./middleware";
 import models from "./models";
@@ -20,6 +21,7 @@ const templates = {
     bladeDirectives,
     bootstrapLaravel,
     configs,
+    formRequests,
     inertia,
     middleware,
     models,

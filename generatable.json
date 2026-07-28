@@ -69,5 +69,12 @@
             "completion",
             "diagnostics"
         ]
+    },
+    {
+        "type": "requestInput",
+        "label": "request input keys",
+        "features": [
+            "completion"
+        ]
     }
 ]

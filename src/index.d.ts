@@ -24,7 +24,7 @@ interface CompletionProvider {
         position: vscode.Position,
         token: vscode.CancellationToken,
         context: vscode.CompletionContext,
-    ): vscode.CompletionItem[];
+    ): vscode.ProviderResult<vscode.CompletionItem[]>;
 }
 
 interface View {
