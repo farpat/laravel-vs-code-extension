@@ -1,4 +1,4 @@
-import { getPaths } from "@src/repositories/paths";
+import { getPaths, resolveToHostPath } from "@src/repositories/paths";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import fs from "fs";
 import * as vscode from "vscode";
@@ -37,7 +37,7 @@ export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {
                 ? param.value
                 : `/${param.value}`;
 
-            const fullPath = basePath.path + path;
+            const fullPath = resolveToHostPath(basePath.path + path);
 
             const stat = fs.lstatSync(fullPath, {
                 throwIfNoEntry: false,

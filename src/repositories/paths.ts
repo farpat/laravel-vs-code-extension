@@ -1,4 +1,5 @@
 import { runInLaravel } from "@src/support/php";
+import { projectPath } from "@src/support/project";
 import { repository } from ".";
 
 interface PathItem {
@@ -52,3 +53,23 @@ export const getPaths = repository<PathItem[]>({
     itemsDefault: [],
     reloadOnComposerChanges: false,
 });
+
+/**
+ * PHP may run in a container (Sail, DDEV, plain Docker), where absolute paths
+ * like `/var/www` do not exist on the host. Rebase them on the workspace.
+ */
+export const resolveToHostPath = (absolutePath: string): string => {
+    const projectRoot = getPaths().items.find(
+        (item) => item.key === "base_path",
+    )?.path;
+
+    if (!projectRoot || !absolutePath.startsWith(projectRoot)) {
+        return absolutePath;
+    }
+
+    const pathInProject = absolutePath
+        .slice(projectRoot.length)
+        .replace(/^[\\/]+/, "");
+
+    return projectPath(pathInProject);
+};

@@ -1,6 +1,5 @@
 import * as vscode from "vscode";
-import { getPaths } from "@src/repositories/paths";
-import { projectPath } from "@src/support/project";
+import { resolveToHostPath } from "@src/repositories/paths";
 
 export interface TeamcityEvent {
     type: string;
@@ -75,16 +74,4 @@ export const buildErrorMessage = (event: TeamcityEvent): vscode.TestMessage => {
     );
 
     return message;
-};
-
-const resolveToHostPath = (containerPath: string): string => {
-    const basePath = getPaths().items.find(
-        (item) => item.key === "base_path",
-    )?.path;
-
-    if (basePath && containerPath.startsWith(basePath)) {
-        return projectPath(containerPath.slice(basePath.length + 1));
-    }
-
-    return containerPath;
 };
