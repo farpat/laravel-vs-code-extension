@@ -38,6 +38,18 @@ let hasBootstrap: boolean | null = null;
 export const initPhp = () => {
     hasVendor = projectPathExists("vendor/autoload.php");
     hasBootstrap = projectPathExists("bootstrap/app.php");
+
+    // Which PHP ends up running the project decides whether anything is discovered at all,
+    // and a setting that never reached the extension looks exactly like a broken feature.
+    info(
+        `Settings in effect: phpEnvironment=${config<string>(
+            "phpEnvironment",
+            "auto",
+        )}, phpCommand=${config<string>("phpCommand", "(none)")}, basePath=${config<string>(
+            "basePath",
+            "(none)",
+        )}`,
+    );
 };
 
 let phpEnvKey: PhpEnvironment | null = null;
