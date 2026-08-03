@@ -1275,6 +1275,12 @@
                     "generated": true,
                     "description": "Enable completion for env."
                 },
+                "Laravel.eventListeners.hover": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable hover information for dispatched events."
+                },
                 "Laravel.inertia.diagnostics": {
                     "type": "boolean",
                     "default": true,
