@@ -127,6 +127,7 @@ export async function activate(context: vscode.ExtensionContext) {
         { viteEnvCodeActionProvider },
         { hoverProviders },
         { linkProviders },
+        { ModelPropertyCompletionProvider },
     ] = await Promise.all([
         import("./completion/Registry.js"),
         import("./completion/CompletionProvider.js"),
@@ -140,6 +141,7 @@ export async function activate(context: vscode.ExtensionContext) {
         import("./features/env.js"),
         import("./hover/HoverProvider.js"),
         import("./link/LinkProvider.js"),
+        import("./features/modelProperty.js"),
     ]);
 
     console.log("Laravel VS Code Started...");
@@ -204,6 +206,11 @@ export async function activate(context: vscode.ExtensionContext) {
             LANGUAGES,
             validationRegistry,
             ...TRIGGER_CHARACTERS.concat(["|"]),
+        ),
+        vscode.languages.registerCompletionItemProvider(
+            [{ scheme: "file", language: "php" }],
+            new ModelPropertyCompletionProvider(),
+            ">",
         ),
         vscode.languages.registerCompletionItemProvider(
             BLADE_LANGUAGES,
