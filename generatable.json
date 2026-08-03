@@ -153,12 +153,5 @@
         "features": [
             "hover"
         ]
-    },
-    {
-        "type": "modelProperty",
-        "label": "Eloquent relations read as properties",
-        "features": [
-            "completion"
-        ]
     }
 ]

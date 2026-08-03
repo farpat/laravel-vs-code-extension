@@ -11,7 +11,6 @@ import {
     EventListenersCodeActionProvider,
     showListeners,
 } from "./features/eventListeners";
-import { ModelPropertyCompletionProvider } from "./features/modelProperty";
 import { generateNamespaceCommand } from "./commands/generateNamespace";
 import { goToRouteCommand } from "./commands/goToRoute";
 import { findUsagesCommand } from "./reference/findUsagesCommand";
@@ -225,11 +224,6 @@ export async function activate(context: vscode.ExtensionContext) {
             LANGUAGES,
             validationRegistry,
             ...TRIGGER_CHARACTERS.concat(["|"]),
-        ),
-        vscode.languages.registerCompletionItemProvider(
-            [{ scheme: "file", language: "php" }],
-            new ModelPropertyCompletionProvider(),
-            ">",
         ),
         vscode.languages.registerCompletionItemProvider(
             BLADE_LANGUAGES,
