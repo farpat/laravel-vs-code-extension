@@ -41,6 +41,7 @@ export type GeneratedConfigKey =
     | "mix.hover"
     | "mix.link"
     | "mix.completion"
+    | "modelProperty.completion"
     | "paths.link"
     | "route.diagnostics"
     | "route.hover"

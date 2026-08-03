@@ -7,6 +7,7 @@ import { LanguageClient } from "vscode-languageclient/node";
 import { bladeSpacer } from "./blade/bladeSpacer";
 import { initClient } from "./blade/client";
 import { commandName, openFileCommand } from "./commands";
+import { ModelPropertyCompletionProvider } from "./features/modelProperty";
 import { generateNamespaceCommand } from "./commands/generateNamespace";
 import { goToRouteCommand } from "./commands/goToRoute";
 import {
@@ -204,6 +205,11 @@ export async function activate(context: vscode.ExtensionContext) {
             LANGUAGES,
             validationRegistry,
             ...TRIGGER_CHARACTERS.concat(["|"]),
+        ),
+        vscode.languages.registerCompletionItemProvider(
+            [{ scheme: "file", language: "php" }],
+            new ModelPropertyCompletionProvider(),
+            ">",
         ),
         vscode.languages.registerCompletionItemProvider(
             BLADE_LANGUAGES,

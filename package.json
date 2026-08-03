@@ -1356,6 +1356,12 @@
                     "generated": true,
                     "description": "Enable completion for mix."
                 },
+                "Laravel.modelProperty.completion": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable completion for Eloquent relations read as properties."
+                },
                 "Laravel.paths.link": {
                     "type": "boolean",
                     "default": true,
