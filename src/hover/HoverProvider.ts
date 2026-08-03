@@ -8,6 +8,7 @@ import { hoverProvider as livewireComponent } from "@src/features/livewireCompon
 import { hoverProvider as config } from "@src/features/config";
 import { hoverProvider as relation } from "@src/features/relation";
 import { hoverProvider as env } from "@src/features/env";
+import { hoverProvider as eventListeners } from "@src/features/eventListeners";
 import { hoverProvider as inertia } from "@src/features/inertia";
 import { hoverProvider as middleware } from "@src/features/middleware";
 import { hoverProvider as mix } from "@src/features/mix";
@@ -32,6 +33,7 @@ const allProviders: Partial<Record<GeneratedConfigKey, ProviderFunc>> = {
     "config.hover": config,
     "relation.hover": relation,
     "env.hover": env,
+    "eventListeners.hover": eventListeners,
     "inertia.hover": inertia,
     "middleware.hover": middleware,
     "mix.hover": mix,
