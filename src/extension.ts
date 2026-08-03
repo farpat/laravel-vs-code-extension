@@ -11,7 +11,6 @@ import {
     EventListenersCodeActionProvider,
     showListeners,
 } from "./features/eventListeners";
-import { ModelPropertyCompletionProvider } from "./features/modelProperty";
 import { generateNamespaceCommand } from "./commands/generateNamespace";
 import { goToRouteCommand } from "./commands/goToRoute";
 import { findUsagesCommand } from "./reference/findUsagesCommand";
@@ -140,6 +139,7 @@ export async function activate(context: vscode.ExtensionContext) {
         { linkProviders },
         { referenceProviders },
         { UsagesCodeActionProvider },
+        { ModelPropertyCompletionProvider },
     ] = await Promise.all([
         import("./completion/Registry.js"),
         import("./completion/CompletionProvider.js"),
@@ -155,6 +155,7 @@ export async function activate(context: vscode.ExtensionContext) {
         import("./link/LinkProvider.js"),
         import("./reference/ReferenceProvider.js"),
         import("./reference/UsagesCodeActionProvider.js"),
+        import("./features/modelProperty.js"),
     ]);
 
     console.log("Laravel VS Code Started...");
