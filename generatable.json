@@ -146,5 +146,12 @@
             "link",
             "diagnostics"
         ]
+    },
+    {
+        "type": "eventListeners",
+        "label": "dispatched events",
+        "features": [
+            "hover"
+        ]
     }
 ]
