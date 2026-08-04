@@ -125,7 +125,7 @@ function vsCodeGetConfigValue($value, $key, $configPaths) {
     return [
       "name" => $key,
       "value" => $value,
-      "file" => $file === null ? null : str_replace(base_path(DIRECTORY_SEPARATOR), '', $file),
+      "file" => $file === null ? null : LaravelVsCode::relativePath($file),
       "line" => $line
     ];
 }

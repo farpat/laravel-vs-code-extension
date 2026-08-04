@@ -10,11 +10,16 @@ class LaravelVsCode
 {
     public static function relativePath($path)
     {
-        if (!str_contains($path, base_path())) {
+        // Only the leading base path must go: str_replace would also strip the
+        // segments that repeat it (base path /app turns /app/app/Console/Foo.php
+        // into Console/Foo.php).
+        $absolutePath = realpath($path) ?: (string) $path;
+
+        if (!str_starts_with($absolutePath, base_path())) {
             return (string) $path;
         }
 
-        return ltrim(str_replace(base_path(), '', realpath($path) ?: $path), DIRECTORY_SEPARATOR);
+        return ltrim(substr($absolutePath, strlen(base_path())), DIRECTORY_SEPARATOR);
     }
 
     public static function isVendor($path)
