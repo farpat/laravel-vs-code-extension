@@ -85,6 +85,11 @@
                     "group": "laravel"
                 },
                 {
+                    "command": "laravel.extractBladeComponent",
+                    "when": "editorHasSelection && resourceLangId == blade",
+                    "group": "laravel"
+                },
+                {
                     "command": "laravel.refactorSelectedHtmlClassToBladeDirective",
                     "when": "editorHasSelection && resourceLangId == blade",
                     "group": "laravel"
@@ -416,6 +421,11 @@
                     "group": "laravel"
                 },
                 {
+                    "command": "laravel.extractBladeComponent",
+                    "when": "editorHasSelection && resourceLangId == blade",
+                    "group": "laravel"
+                },
+                {
                     "command": "laravel.refactorSelectedHtmlClassToBladeDirective",
                     "when": "editorHasSelection && resourceLangId == blade",
                     "group": "laravel"
@@ -674,6 +684,11 @@
             {
                 "command": "laravel.wrapWithHelper.str",
                 "title": "with str(...)",
+                "category": "Laravel"
+            },
+            {
+                "command": "laravel.extractBladeComponent",
+                "title": "Extract selected markup to a Blade component",
                 "category": "Laravel"
             },
             {
