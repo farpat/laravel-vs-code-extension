@@ -1,4 +1,8 @@
-import { projectPathExists, readFileInProject } from "@src/support/project";
+import {
+    projectPath,
+    projectPathExists,
+    readFileInProject,
+} from "@src/support/project";
 import * as sysPath from "path";
 import { Uri } from "vscode";
 import { repository } from ".";
@@ -23,7 +27,7 @@ const load = () => {
     return Object.entries(results).map(([key, value]) => ({
         key: key.replace(sysPath.sep, ""),
         value: value.replace(sysPath.sep, ""),
-        uri: Uri.file(sysPath.join("public", value)),
+        uri: Uri.file(projectPath(sysPath.join("public", value))),
     }));
 };
 

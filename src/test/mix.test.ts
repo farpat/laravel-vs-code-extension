@@ -26,31 +26,37 @@ suite("Mix Test Suite", () => {
         });
     });
 
-    // test("provides mix links", async () => {
-    //     await assertLinks({
-    //         doc: await vscode.workspace.openTextDocument(
-    //             uri("app/mix-helper.php"),
-    //         ),
-    //         lines: [
-    //             { line: "mix('js/app.js');", target: "public/build/assets" },
-    //             { line: "mix('css/app.css');", target: "public/build/assets" },
-    //         ],
-    //     });
-    // }); // Not working on Windows: link target is not returned
+    test("provides mix links", async () => {
+        await assertLinks({
+            doc: await vscode.workspace.openTextDocument(
+                uri("app/mix-helper.php"),
+            ),
+            lines: [
+                {
+                    line: "mix('js/app.js');",
+                    target: "laravel-react/public/build/assets",
+                },
+                {
+                    line: "mix('css/app.css');",
+                    target: "laravel-react/public/build/assets",
+                },
+            ],
+        });
+    });
 
-    // test("provides mix hovers", async () => {
-    //     await assertHovers({
-    //         doc: await vscode.workspace.openTextDocument(
-    //             uri("app/mix-helper.php"),
-    //         ),
-    //         lines: [
-    //             {
-    //                 line: "mix('js/app.js');",
-    //                 contains: ["public/build/assets"],
-    //             },
-    //         ],
-    //     });
-    // }); // Not working on Windows: hover is not returned
+    test("provides mix hovers", async () => {
+        await assertHovers({
+            doc: await vscode.workspace.openTextDocument(
+                uri("app/mix-helper.php"),
+            ),
+            lines: [
+                {
+                    line: "mix('js/app.js');",
+                    contains: ["public/build/assets"],
+                },
+            ],
+        });
+    });
 
     test("provides mix diagnostics", async () => {
         await assertDiagnostics({
