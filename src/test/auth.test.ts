@@ -49,6 +49,36 @@ suite("Auth Test Suite", () => {
         });
     });
 
+    test("links policy abilities to the policy method", async () => {
+        await assertLinks({
+            doc: await vscode.workspace.openTextDocument(
+                uri("app/auth-helper.php"),
+            ),
+            lines: [
+                {
+                    line: "Gate::authorize('create', User::class);",
+                    target: "app/Policies/UserPolicy.php",
+                    fragment: "L14",
+                },
+                {
+                    line: "Gate::authorize('view', $model);",
+                    target: "app/Policies/UserPolicy.php",
+                    fragment: "L9",
+                },
+                {
+                    line: "Gate::authorize(ability: 'delete', arguments: $model);",
+                    target: "app/Policies/UserPolicy.php",
+                    fragment: "L19",
+                },
+                {
+                    line: "Gate::authorize('delete', $this->currentUser);",
+                    target: "app/Policies/UserPolicy.php",
+                    fragment: "L19",
+                },
+            ],
+        });
+    });
+
     test("provides auth hovers", async () => {
         await assertHovers({
             doc: await vscode.workspace.openTextDocument(
@@ -62,6 +92,20 @@ suite("Auth Test Suite", () => {
                 {
                     line: "#[Authorize('test-auth')]",
                     contains: ["AuthTestServiceProvider"],
+                },
+            ],
+        });
+    });
+
+    test("provides policy hovers for a model variable", async () => {
+        await assertHovers({
+            doc: await vscode.workspace.openTextDocument(
+                uri("app/auth-helper.php"),
+            ),
+            lines: [
+                {
+                    line: "Gate::authorize(ability: 'delete', arguments: $model);",
+                    contains: ["UserPolicy", "app/Policies/UserPolicy.php"],
                 },
             ],
         });

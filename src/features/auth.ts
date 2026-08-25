@@ -5,8 +5,11 @@ import { config } from "@src/support/config";
 import { findHoverMatchesInDoc } from "@src/support/doc";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
+import { projectPath } from "@src/support/project";
 import { contract, facade, relativeMarkdownLink } from "@src/support/util";
 import { AutocompleteParsingResult } from "@src/types";
+import * as fs from "fs";
+import * as sysPath from "path";
 import * as vscode from "vscode";
 import {
     CompletionProvider,
@@ -59,6 +62,168 @@ const toFind: FeatureTag = [
     },
 ];
 
+// The uri handed back by PHP is relative to the project root, so it must be
+// resolved locally: running through Docker or a VM would otherwise link to a
+// path that only exists inside the container. A policy living outside the
+// project (a symlinked package) stays absolute and is used as is.
+const policyUri = (item: AuthItem): vscode.Uri => {
+    const localPath =
+        sysPath.isAbsolute(item.uri) && fs.existsSync(item.uri)
+            ? item.uri
+            : projectPath(item.uri);
+
+    return vscode.Uri.file(localPath).with({
+        fragment: `L${item.line}`,
+    });
+};
+
+const shortClassName = (className: string): string => {
+    return className.split("\\").pop() ?? className;
+};
+
+// Everything the call still holds after the ability, stopping at the end of the
+// call itself so a following statement never leaks into the lookup.
+const argumentsAfterAbility = (text: string, offset: number): string => {
+    let depth = 0;
+
+    for (let index = offset; index < text.length; index++) {
+        const character = text[index];
+
+        if (character === "(" || character === "[") {
+            depth++;
+            continue;
+        }
+
+        if (character === ")" || character === "]") {
+            if (depth === 0) {
+                return text.substring(offset, index);
+            }
+
+            depth--;
+            continue;
+        }
+
+        if (character === ";" && depth === 0) {
+            return text.substring(offset, index);
+        }
+    }
+
+    return text.substring(offset);
+};
+
+const modelVariableName = (statement: string): string | null => {
+    const match = statement.match(/\$this->([a-zA-Z_]\w*)|\$([a-zA-Z_]\w*)/);
+
+    if (!match) {
+        return null;
+    }
+
+    return match[1] ?? match[2] ?? null;
+};
+
+// The parser only reports a class name when the model is written out
+// (`Post::class`), so a variable has to be typed by reading its declaration.
+const declaredTypeOf = (
+    doc: vscode.TextDocument,
+    variableName: string,
+    offset: number,
+): string | null => {
+    const patterns = [
+        // Parameter or constructor promoted property
+        `[(,]\\s*(?:(?:public|protected|private|readonly)\\s+)*\\??([A-Za-z_][\\w\\\\]*)\\s+\\$${variableName}\\b`,
+        // Typed property
+        `(?:public|protected|private|static|readonly|var)\\s+(?:readonly\\s+)?\\??([A-Za-z_][\\w\\\\]*)\\s+\\$${variableName}\\b`,
+        // Docblock annotation
+        `@var\\s+\\??([A-Za-z_][\\w\\\\]*)\\s+\\$${variableName}\\b`,
+        // Instantiation
+        `\\$${variableName}\\s*=\\s*new\\s+\\\\?([A-Za-z_][\\w\\\\]*)`,
+    ];
+
+    const text = doc.getText();
+    let closest: { index: number; className: string } | null = null;
+
+    for (const pattern of patterns) {
+        for (const match of text.matchAll(new RegExp(pattern, "g"))) {
+            if (match.index === undefined || match[1] === undefined) {
+                continue;
+            }
+
+            // A declaration after the call is a different scope, keep the
+            // closest one above it.
+            if (match.index > offset) {
+                continue;
+            }
+
+            if (closest === null || match.index > closest.index) {
+                closest = { index: match.index, className: match[1] };
+            }
+        }
+    }
+
+    return closest?.className ?? null;
+};
+
+// Where to start reading the call from: the end of the ability itself, so the
+// ability value can never be mistaken for the model argument.
+const anchorFromParam = (
+    param:
+        | AutocompleteParsingResult.StringValue
+        | AutocompleteParsingResult.ArrayValue
+        | string,
+): vscode.Position | null => {
+    if (typeof param === "string" || param.type !== "string") {
+        return null;
+    }
+
+    const position = param.end ?? param.start;
+
+    if (!position) {
+        return null;
+    }
+
+    return new vscode.Position(position.line, position.column + 1);
+};
+
+const policyForVariable = (
+    doc: vscode.TextDocument,
+    anchor: vscode.Position | null,
+    policies: AuthItem[],
+): AuthItem | null => {
+    if (anchor === null) {
+        return null;
+    }
+
+    const offset = doc.offsetAt(anchor);
+    const statement = argumentsAfterAbility(doc.getText(), offset);
+    const variableName = modelVariableName(statement);
+
+    if (variableName === null) {
+        return null;
+    }
+
+    const className = declaredTypeOf(doc, variableName, offset);
+
+    if (className === null) {
+        return null;
+    }
+
+    const matches = policies.filter(
+        (item) =>
+            item.model !== null &&
+            shortClassName(item.model) === shortClassName(className),
+    );
+
+    const targets = new Set(matches.map((item) => `${item.uri}:${item.line}`));
+
+    // Two models sharing a class name can't be told apart, so no link is safer
+    // than the wrong one.
+    if (targets.size !== 1) {
+        return null;
+    }
+
+    return matches[0];
+};
+
 const analyzeParam = (
     param:
         | AutocompleteParsingResult.StringValue
@@ -66,6 +231,8 @@ const analyzeParam = (
         | string,
     item: AutocompleteParsingResult.ContextValue,
     index: number,
+    doc: vscode.TextDocument,
+    anchor: vscode.Position | null,
 ):
     | { missingReason: "not_found" | "wrong_model" | "ignored" }
     | {
@@ -148,9 +315,19 @@ const analyzeParam = (
     }
 
     if (!classArg) {
-        // If it's not a class we can even identify, just ignore it
+        const fromVariable = policyForVariable(doc, anchor, policies);
+
+        if (fromVariable === null) {
+            // If it's not a class we can even identify, just ignore it
+            return {
+                missingReason: "ignored",
+            };
+        }
+
         return {
-            missingReason: "ignored",
+            policies: [fromVariable],
+            values,
+            missingReason: null,
         };
     }
 
@@ -175,7 +352,13 @@ export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {
         toFind,
         getPolicies,
         ({ param, item, index }) => {
-            const result = analyzeParam(param, item, index);
+            const result = analyzeParam(
+                param,
+                item,
+                index,
+                doc,
+                anchorFromParam(param),
+            );
 
             if (result.missingReason) {
                 return null;
@@ -199,9 +382,7 @@ export const linkProvider: LinkProvider = (doc: vscode.TextDocument) => {
                                     detectedRange(
                                         param as AutocompleteParsingResult.StringValue,
                                     ),
-                                    vscode.Uri.file(item.uri).with({
-                                        fragment: `L${item.line}`,
-                                    }),
+                                    policyUri(item),
                                 );
                             },
                         )
@@ -223,7 +404,7 @@ export const hoverProvider: HoverProvider = (
         toFind,
         getPolicies,
         (match, { index, item }) => {
-            const result = analyzeParam(match, item, index);
+            const result = analyzeParam(match, item, index, doc, pos);
 
             if (result.missingReason) {
                 return null;
@@ -233,19 +414,11 @@ export const hoverProvider: HoverProvider = (
                 if (item.policy) {
                     return [
                         "`" + item.policy + "`",
-                        relativeMarkdownLink(
-                            vscode.Uri.file(item.uri).with({
-                                fragment: `L${item.line}`,
-                            }),
-                        ),
+                        relativeMarkdownLink(policyUri(item)),
                     ].join("\n\n");
                 }
 
-                return relativeMarkdownLink(
-                    vscode.Uri.file(item.uri).with({
-                        fragment: `L${item.line}`,
-                    }),
-                );
+                return relativeMarkdownLink(policyUri(item));
             });
 
             return new vscode.Hover(
@@ -264,7 +437,13 @@ export const diagnosticProvider = (
         toFind,
         getPolicies,
         ({ param, item, index }) => {
-            const result = analyzeParam(param, item, index);
+            const result = analyzeParam(
+                param,
+                item,
+                index,
+                doc,
+                anchorFromParam(param),
+            );
 
             if (result.missingReason === null || param.value === "") {
                 return null;

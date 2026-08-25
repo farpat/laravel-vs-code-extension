@@ -64,6 +64,7 @@ export async function assertLinks({
         line: string;
         target: string;
         argument?: string;
+        fragment?: string;
     }[];
 }): Promise<void> {
     if (lines.length === 0) {
@@ -109,6 +110,14 @@ export async function assertLinks({
             includesNormalized(matchedLink?.target?.fsPath ?? "", item.target),
             `Case '${item.line}': Expected link target to include '${item.target}'. Got: ${matchedLink?.target?.toString()}`,
         );
+
+        if (item.fragment) {
+            assert.strictEqual(
+                matchedLink?.target?.fragment,
+                item.fragment,
+                `Case '${item.line}': Expected link to point at '${item.fragment}'. Got: '${matchedLink?.target?.fragment}'`,
+            );
+        }
     }
 }
 
