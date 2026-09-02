@@ -143,6 +143,7 @@ export async function activate(context: vscode.ExtensionContext) {
         { linkProviders },
         { referenceProviders },
         { UsagesCodeActionProvider },
+        { UsagesCodeLensProvider },
     ] = await Promise.all([
         import("./completion/Registry.js"),
         import("./completion/CompletionProvider.js"),
@@ -158,6 +159,7 @@ export async function activate(context: vscode.ExtensionContext) {
         import("./link/LinkProvider.js"),
         import("./reference/ReferenceProvider.js"),
         import("./reference/UsagesCodeActionProvider.js"),
+        import("./reference/UsagesCodeLensProvider.js"),
     ]);
 
     console.log("Laravel VS Code Started...");
@@ -190,10 +192,6 @@ export async function activate(context: vscode.ExtensionContext) {
 
     const validationRegistry = new Registry(new ValidationCompletion());
 
-    const documentSelector: vscode.DocumentSelector = {
-        language: "blade",
-    };
-
     client = initClient(context);
 
     context.subscriptions.push(
@@ -207,18 +205,6 @@ export async function activate(context: vscode.ExtensionContext) {
         vscode.workspace.onDidChangeTextDocument((event) => {
             bladeSpacer(event, vscode.window.activeTextEditor);
         }),
-        // vscode.languages.registerDocumentHighlightProvider(
-        //     documentSelector,
-        //     new DocumentHighlight(),
-        // ),
-        // vscode.languages.registerDocumentFormattingEditProvider(
-        //     documentSelector,
-        //     new BladeFormattingEditProvider(),
-        // ),
-        // vscode.languages.registerDocumentRangeFormattingEditProvider(
-        //     documentSelector,
-        //     new BladeFormattingEditProvider(),
-        // ),
         vscode.languages.registerCompletionItemProvider(
             LANGUAGES,
             delegatedRegistry,
@@ -264,6 +250,10 @@ export async function activate(context: vscode.ExtensionContext) {
                 providedCodeActionKinds:
                     UsagesCodeActionProvider.providedCodeActionKinds,
             },
+        ),
+        vscode.languages.registerCodeLensProvider(
+            [...LANGUAGES, ...ENV_LANGUAGES],
+            new UsagesCodeLensProvider(),
         ),
         // ...testRunnerCommands,
         // testController,
