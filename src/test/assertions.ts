@@ -70,7 +70,9 @@ export async function assertCompletions({
             );
 
             const labels = completions.items.map((entry) =>
-                typeof entry.label === "string" ? entry.label : entry.label.label,
+                typeof entry.label === "string"
+                    ? entry.label
+                    : entry.label.label,
             );
 
             for (const expected of expects) {
@@ -136,7 +138,10 @@ export async function assertLinks({
             );
 
             assert.ok(
-                includesNormalized(matchedLink?.target?.fsPath ?? "", item.target),
+                includesNormalized(
+                    matchedLink?.target?.fsPath ?? "",
+                    item.target,
+                ),
                 `Case '${item.line}': Expected link target to include '${item.target}'. Got: ${matchedLink?.target?.toString()}`,
             );
 
@@ -182,7 +187,10 @@ export async function assertHovers({
             }
 
             const selectorOffset = lineIndex + item.line.indexOf(selector);
-            const hovers = await getHovers(doc, doc.positionAt(selectorOffset + 1));
+            const hovers = await getHovers(
+                doc,
+                doc.positionAt(selectorOffset + 1),
+            );
 
             assert.ok(
                 hovers.length > 0,

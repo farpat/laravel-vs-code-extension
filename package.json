@@ -3,7 +3,7 @@
     "publisher": "laravel",
     "displayName": "Laravel",
     "description": "Official VS Code extension for Laravel",
-    "version": "2.99.1",
+    "version": "2.99.2",
     "engines": {
         "vscode": "^1.89.0"
     },
@@ -1113,6 +1113,11 @@
                     "type": "boolean",
                     "default": false,
                     "description": "Automatically run Pint on the current file when saved."
+                },
+                "Laravel.usages.codeLens": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Show the number of usages above a route, view, config, translation, middleware, command, job or env declaration."
                 },
                 "Laravel.testRunner.enabled": {
                     "type": "boolean",

@@ -58,21 +58,36 @@ const toItems = async (usages: Usage[]): Promise<UsageItem[]> => {
     return items;
 };
 
-export const findUsagesCommand = async () => {
+/**
+ * The code lens knows which declaration it sits on, so it says where to search. Called
+ * from the palette or the quick fix menu there is no argument, and the cursor answers.
+ */
+export const findUsagesCommand = async (
+    uri?: vscode.Uri,
+    position?: vscode.Position,
+) => {
     const editor = vscode.window.activeTextEditor;
+    const document =
+        uri === undefined
+            ? editor?.document
+            : await vscode.workspace.openTextDocument(uri);
 
-    if (!editor) {
+    if (!document) {
+        return;
+    }
+
+    const searchAt = position ?? editor?.selection.active;
+
+    if (!searchAt) {
         return;
     }
 
     // No progress indicator: the search runs off an in-memory index and is over in
     // milliseconds, so the indicator only ever flashed.
     const source = new vscode.CancellationTokenSource();
-    const locations = await usagesAt(
-        editor.document,
-        editor.selection.active,
-        source.token,
-    ).finally(() => source.dispose());
+    const locations = await usagesAt(document, searchAt, source.token).finally(
+        () => source.dispose(),
+    );
 
     if (locations.length === 0) {
         vscode.window.showInformationMessage("No usages found.");
