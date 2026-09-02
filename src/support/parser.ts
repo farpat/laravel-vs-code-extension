@@ -125,10 +125,35 @@ const cleanArg = (arg: string): string => {
     return arg;
 };
 
+const BLADE_LANGUAGES = ["blade", "laravel-blade"];
+
+/**
+ * The parser reads `{{ }}` but stops at `@php`, which leaves the PHP inside those
+ * blocks invisible to every feature built on top of it. Both directives are swapped
+ * for PHP tags of the exact same length: the lines and columns the parser reports
+ * are used to build ranges in the original document, so nothing may shift.
+ */
+export const openBladePhpBlocks = (code: string): string => {
+    return code
+        .replace(/(?<!@)@php(?![\w(])/g, "<?  ")
+        .replace(/(?<!@)@endphp(?!\w)/g, "?>     ");
+};
+
+export const parsableCode = (
+    doc: vscode.TextDocument,
+    code: string,
+): string => {
+    if (!BLADE_LANGUAGES.includes(doc.languageId)) {
+        return code;
+    }
+
+    return openBladePhpBlocks(code);
+};
+
 export const detect = async (
     doc: vscode.TextDocument,
 ): Promise<AutocompleteParsingResult.ContextValue[]> => {
-    const code = doc.getText();
+    const code = parsableCode(doc, doc.getText());
 
     if (detected.has(code)) {
         return detected.get(code) as Promise<

@@ -1,7 +1,7 @@
 "use strict";
 
 import AutocompleteResult from "@src/parser/AutocompleteResult";
-import { parseForAutocomplete } from "@src/support/parser";
+import { parsableCode, parseForAutocomplete } from "@src/support/parser";
 import { toArray } from "@src/support/util";
 import * as vscode from "vscode";
 import { CompletionProvider, FeatureTagParam } from "..";
@@ -46,8 +46,11 @@ export class Registry implements vscode.CompletionItemProvider {
     ): vscode.ProviderResult<
         vscode.CompletionItem[] | vscode.CompletionList<vscode.CompletionItem>
     > {
-        const docUntilPosition = document.getText(
-            new vscode.Range(0, 0, position.line, position.character),
+        const docUntilPosition = parsableCode(
+            document,
+            document.getText(
+                new vscode.Range(0, 0, position.line, position.character),
+            ),
         );
 
         return parseForAutocomplete(docUntilPosition).then(async (result) => {
