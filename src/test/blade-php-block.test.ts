@@ -1,10 +1,9 @@
-import * as vscode from "vscode";
 import {
     assertCompletions,
     assertDiagnostics,
     assertLinks,
 } from "./assertions";
-import { activateExtension, getLinks, openDocument, sleep } from "./helper";
+import { activateExtension, openDocument } from "./helper";
 
 const FIXTURE = "resources/views/php-block.blade.php";
 
@@ -34,30 +33,9 @@ const links = [
     },
 ];
 
-/**
- * Each repository loads on first use, so the suite that asks first sees an empty list.
- * Waiting for the expected number of links keeps the assertions below about the Blade
- * block itself rather than about which suite happened to run before this one.
- */
-const documentWithLinks = async (): Promise<vscode.TextDocument> => {
-    const doc = await openDocument(FIXTURE);
-    const start = Date.now();
-
-    while (Date.now() - start < 60000) {
-        if ((await getLinks(doc)).length >= links.length) {
-            return doc;
-        }
-
-        await sleep(250);
-    }
-
-    return doc;
-};
-
 suite("Blade @php Block Test Suite", () => {
     suiteSetup(async () => {
         await activateExtension();
-        await documentWithLinks();
     });
 
     test("provides links inside a @php block", async () => {

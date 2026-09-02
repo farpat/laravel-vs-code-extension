@@ -64,6 +64,16 @@ export async function getLinks(
     );
 }
 
+export async function getCodeLenses(
+    doc: vscode.TextDocument,
+): Promise<vscode.CodeLens[]> {
+    return vscode.commands.executeCommand<vscode.CodeLens[]>(
+        "vscode.executeCodeLensProvider",
+        doc.uri,
+        50,
+    );
+}
+
 export async function getHovers(
     doc: vscode.TextDocument,
     position: vscode.Position,

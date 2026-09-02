@@ -8,7 +8,33 @@ import {
     getLinks,
     hoverToText,
     includesNormalized,
+    sleep,
 } from "./helper";
+
+/**
+ * Every repository loads on first use, so whichever suite runs first would fail on a
+ * result the extension has simply not fetched yet. Retrying until the deadline is what
+ * getDiagnostics already does, and a real failure still ends on its own message.
+ */
+async function untilItPasses(
+    check: () => Promise<void>,
+    timeoutMs = 15000,
+): Promise<void> {
+    const deadline = Date.now() + timeoutMs;
+    let lastError: unknown;
+
+    while (Date.now() < deadline) {
+        try {
+            return await check();
+        } catch (error) {
+            lastError = error;
+
+            await sleep(200);
+        }
+    }
+
+    throw lastError;
+}
 
 type AssertCompletionsOptions = {
     doc: vscode.TextDocument;
@@ -21,38 +47,40 @@ export async function assertCompletions({
     lines,
     expects,
 }: AssertCompletionsOptions): Promise<void> {
-    const text = doc.getText();
+    await untilItPasses(async () => {
+        const text = doc.getText();
 
-    for (const line of lines) {
-        const lineIndex = text.indexOf(line);
+        for (const line of lines) {
+            const lineIndex = text.indexOf(line);
 
-        assert.ok(
-            lineIndex !== -1,
-            `Could not find test case '${line}' in fixture`,
-        );
-
-        const match = line.match(/'([^']+)'/);
-
-        assert.ok(match, `Could not extract quoted value from '${line}'`);
-
-        const value = match[1];
-        const valueOffset = lineIndex + line.indexOf(value);
-        const completions = await getCompletions(
-            doc,
-            doc.positionAt(valueOffset),
-        );
-
-        const labels = completions.items.map((entry) =>
-            typeof entry.label === "string" ? entry.label : entry.label.label,
-        );
-
-        for (const expected of expects) {
             assert.ok(
-                labels.some((label) => label.includes(expected)),
-                `Case '${line}': Should suggest '${expected}'. Got: ${labels.join(", ")}`,
+                lineIndex !== -1,
+                `Could not find test case '${line}' in fixture`,
             );
+
+            const match = line.match(/'([^']+)'/);
+
+            assert.ok(match, `Could not extract quoted value from '${line}'`);
+
+            const value = match[1];
+            const valueOffset = lineIndex + line.indexOf(value);
+            const completions = await getCompletions(
+                doc,
+                doc.positionAt(valueOffset),
+            );
+
+            const labels = completions.items.map((entry) =>
+                typeof entry.label === "string" ? entry.label : entry.label.label,
+            );
+
+            for (const expected of expects) {
+                assert.ok(
+                    labels.some((label) => label.includes(expected)),
+                    `Case '${line}': Should suggest '${expected}'. Got: ${labels.join(", ")}`,
+                );
+            }
         }
-    }
+    });
 }
 
 export async function assertLinks({
@@ -67,58 +95,60 @@ export async function assertLinks({
         fragment?: string;
     }[];
 }): Promise<void> {
-    if (lines.length === 0) {
-        return;
-    }
-
-    const text = doc.getText();
-    const links = await getLinks(doc);
-
-    assert.ok(links.length > 0, "Expected links to be provided");
-
-    for (const item of lines) {
-        const lineIndex = text.indexOf(item.line);
-
-        assert.ok(
-            lineIndex !== -1,
-            `Could not find link case '${item.line}' in fixture`,
-        );
-
-        const selector = item.argument ?? item.line.match(/'([^']+)'/)?.[1];
-
-        if (!selector) {
-            assert.fail(
-                `Could not extract selector from '${item.line}'. Provide 'argument' explicitly for this case.`,
-            );
+    await untilItPasses(async () => {
+        if (lines.length === 0) {
+            return;
         }
 
-        const selectorOffset = lineIndex + item.line.indexOf(selector);
+        const text = doc.getText();
+        const links = await getLinks(doc);
 
-        const matchedLink = links.find((link) => {
-            return (
-                selectorOffset >= doc.offsetAt(link.range.start) &&
-                selectorOffset < doc.offsetAt(link.range.end)
+        assert.ok(links.length > 0, "Expected links to be provided");
+
+        for (const item of lines) {
+            const lineIndex = text.indexOf(item.line);
+
+            assert.ok(
+                lineIndex !== -1,
+                `Could not find link case '${item.line}' in fixture`,
             );
-        });
 
-        assert.ok(
-            matchedLink?.target,
-            `Case '${item.line}': Expected link target`,
-        );
+            const selector = item.argument ?? item.line.match(/'([^']+)'/)?.[1];
 
-        assert.ok(
-            includesNormalized(matchedLink?.target?.fsPath ?? "", item.target),
-            `Case '${item.line}': Expected link target to include '${item.target}'. Got: ${matchedLink?.target?.toString()}`,
-        );
+            if (!selector) {
+                assert.fail(
+                    `Could not extract selector from '${item.line}'. Provide 'argument' explicitly for this case.`,
+                );
+            }
 
-        if (item.fragment) {
-            assert.strictEqual(
-                matchedLink?.target?.fragment,
-                item.fragment,
-                `Case '${item.line}': Expected link to point at '${item.fragment}'. Got: '${matchedLink?.target?.fragment}'`,
+            const selectorOffset = lineIndex + item.line.indexOf(selector);
+
+            const matchedLink = links.find((link) => {
+                return (
+                    selectorOffset >= doc.offsetAt(link.range.start) &&
+                    selectorOffset < doc.offsetAt(link.range.end)
+                );
+            });
+
+            assert.ok(
+                matchedLink?.target,
+                `Case '${item.line}': Expected link target`,
             );
+
+            assert.ok(
+                includesNormalized(matchedLink?.target?.fsPath ?? "", item.target),
+                `Case '${item.line}': Expected link target to include '${item.target}'. Got: ${matchedLink?.target?.toString()}`,
+            );
+
+            if (item.fragment) {
+                assert.strictEqual(
+                    matchedLink?.target?.fragment,
+                    item.fragment,
+                    `Case '${item.line}': Expected link to point at '${item.fragment}'. Got: '${matchedLink?.target?.fragment}'`,
+                );
+            }
         }
-    }
+    });
 }
 
 export async function assertHovers({
@@ -132,46 +162,48 @@ export async function assertHovers({
         argument?: string;
     }[];
 }): Promise<void> {
-    const text = doc.getText();
+    await untilItPasses(async () => {
+        const text = doc.getText();
 
-    for (const item of lines) {
-        const lineIndex = text.indexOf(item.line);
-
-        assert.ok(
-            lineIndex !== -1,
-            `Could not find hover case '${item.line}' in fixture`,
-        );
-
-        const selector = item.argument ?? item.line.match(/'([^']+)'/)?.[1];
-
-        if (!selector) {
-            assert.fail(
-                `Could not extract selector from '${item.line}'. Provide 'argument' explicitly for this case.`,
-            );
-        }
-
-        const selectorOffset = lineIndex + item.line.indexOf(selector);
-        const hovers = await getHovers(doc, doc.positionAt(selectorOffset + 1));
-
-        assert.ok(
-            hovers.length > 0,
-            `Case '${item.line}': Expected hover information`,
-        );
-
-        const hoverText = hoverToText(hovers[0]);
-
-        for (const expected of item.contains) {
-            const containsExpected =
-                expected.includes("/") || expected.includes("\\")
-                    ? includesNormalized(hoverText, expected)
-                    : hoverText.includes(expected);
+        for (const item of lines) {
+            const lineIndex = text.indexOf(item.line);
 
             assert.ok(
-                containsExpected,
-                `Case '${item.line}': Expected hover to include '${expected}'. Got: ${hoverText}`,
+                lineIndex !== -1,
+                `Could not find hover case '${item.line}' in fixture`,
             );
+
+            const selector = item.argument ?? item.line.match(/'([^']+)'/)?.[1];
+
+            if (!selector) {
+                assert.fail(
+                    `Could not extract selector from '${item.line}'. Provide 'argument' explicitly for this case.`,
+                );
+            }
+
+            const selectorOffset = lineIndex + item.line.indexOf(selector);
+            const hovers = await getHovers(doc, doc.positionAt(selectorOffset + 1));
+
+            assert.ok(
+                hovers.length > 0,
+                `Case '${item.line}': Expected hover information`,
+            );
+
+            const hoverText = hoverToText(hovers[0]);
+
+            for (const expected of item.contains) {
+                const containsExpected =
+                    expected.includes("/") || expected.includes("\\")
+                        ? includesNormalized(hoverText, expected)
+                        : hoverText.includes(expected);
+
+                assert.ok(
+                    containsExpected,
+                    `Case '${item.line}': Expected hover to include '${expected}'. Got: ${hoverText}`,
+                );
+            }
         }
-    }
+    });
 }
 
 export async function assertDiagnostics({
