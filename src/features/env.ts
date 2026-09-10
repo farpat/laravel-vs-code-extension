@@ -8,7 +8,7 @@ import { findHoverMatchesInDoc } from "@src/support/doc";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
 import { projectPath, relativePath } from "@src/support/project";
-import { findUsages, Usage } from "@src/support/usages";
+import { findUsages, spanAt, Usage } from "@src/support/usages";
 import { support } from "@src/support/util";
 import * as vscode from "vscode";
 import {
@@ -31,6 +31,8 @@ const toFind: FeatureTag = [
     },
 ];
 
+const DECLARED_NAME = /^\s*([A-Z_][A-Z0-9_]*)\s*=/;
+
 /** Name of the variable declared on the cursor line of a `.env` file. */
 const nameAtPosition = (
     doc: vscode.TextDocument,
@@ -52,6 +54,14 @@ export const hasUsages = (
     pos: vscode.Position,
 ): boolean => {
     return nameAtPosition(doc, pos) !== null;
+};
+
+/** The name left of the equals sign, never the value, which is often a secret. */
+export const declarationRange = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): vscode.Range | null => {
+    return hasUsages(doc, pos) ? spanAt(doc, pos, DECLARED_NAME) : null;
 };
 
 export const referenceProvider = async (
@@ -142,9 +152,14 @@ export const diagnosticProvider = (
                 return null;
             }
 
-            const env = getEnv().items[param.value];
+            // `.env.example` is where a project declares which variables exist. One
+            // listed there but left unset locally is deliberate, not a mistake: only
+            // a name nobody declared anywhere is worth reporting.
+            const declared =
+                getEnv().items[param.value] ??
+                getEnvExample().items[param.value];
 
-            if (env) {
+            if (declared) {
                 return null;
             }
 

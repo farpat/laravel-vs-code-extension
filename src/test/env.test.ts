@@ -5,7 +5,13 @@ import {
     assertHovers,
     assertLinks,
 } from "./assertions";
-import { activateExtension, uri } from "./helper";
+import * as assert from "assert";
+import {
+    activateExtension,
+    getDiagnostics,
+    openDocument,
+    uri,
+} from "./helper";
 
 suite("Env Test Suite", () => {
     suiteSetup(async () => {
@@ -65,5 +71,36 @@ suite("Env Test Suite", () => {
                 },
             ],
         });
+    });
+
+    test("leaves a variable declared only in the example file alone", async () => {
+        const doc = await openDocument("app/env-helper.php");
+        const diagnostics = await getDiagnostics(doc);
+        const line = doc
+            .getText()
+            .split("\n")
+            .findIndex((text) => text.includes("EXAMPLE_ONLY_KEY"));
+
+        assert.deepStrictEqual(
+            diagnostics
+                .filter((one) => one.range.start.line === line)
+                .map((one) => one.message),
+            [],
+            "A variable the project declares was reported as missing",
+        );
+    });
+
+    test("reports an unknown variable once, not twice", async () => {
+        const doc = await openDocument("app/env-helper.php");
+        const diagnostics = await getDiagnostics(doc);
+        const line = doc
+            .getText()
+            .split("\n")
+            .findIndex((text) => text.includes("MISSING_ENV_KEY"));
+
+        assert.strictEqual(
+            diagnostics.filter((one) => one.range.start.line === line).length,
+            1,
+        );
     });
 });

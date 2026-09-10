@@ -1,9 +1,18 @@
+import * as vscode from "vscode";
 import {
     type FileEvent,
     WatcherPattern,
     defaultFileEvents,
     loadAndWatch,
 } from "../support/fileWatcher";
+
+const loaded = new vscode.EventEmitter<void>();
+
+/**
+ * Fires whenever a repository finishes loading, first time or after a file change.
+ * Anything computed from a repository ran too early until this says otherwise.
+ */
+export const onRepositoryLoaded = loaded.event;
 
 export const repository = <T>({
     load,
@@ -19,7 +28,7 @@ export const repository = <T>({
     reloadOnComposerChanges?: boolean;
 }) => {
     let items: T = itemsDefault;
-    let loaded = false;
+    let hasLoaded = false;
 
     loadAndWatch(
         () => {
@@ -30,7 +39,8 @@ export const repository = <T>({
                     }
 
                     items = result;
-                    loaded = true;
+                    hasLoaded = true;
+                    loaded.fire();
                 })
                 .catch((e) => {
                     console.error(e);
@@ -44,18 +54,18 @@ export const repository = <T>({
     const whenLoaded = async (callback: (items: T) => any, maxTries = 20) => {
         let tries = 0;
 
-        while (!loaded && tries < maxTries) {
+        while (!hasLoaded && tries < maxTries) {
             tries++;
             await new Promise((resolve) => setTimeout(resolve, 100));
         }
 
-        if (loaded) {
+        if (hasLoaded) {
             return callback(items);
         }
     };
 
     return () => ({
-        loaded,
+        loaded: hasLoaded,
         items,
         whenLoaded,
     });

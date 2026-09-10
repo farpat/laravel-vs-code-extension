@@ -40,6 +40,39 @@ const providers: {
     { provider: view, configKey: "view.diagnostics" },
 ];
 
+/** The same call can be detected twice; saying it twice helps nobody. */
+const distinct = (diagnostics: vscode.Diagnostic[]): vscode.Diagnostic[] => {
+    const seen = new Set<string>();
+
+    return diagnostics.filter((diagnostic) => {
+        const key = `${diagnostic.range.start.line}:${diagnostic.range.start.character}:${diagnostic.message}`;
+
+        if (seen.has(key)) {
+            return false;
+        }
+
+        seen.add(key);
+
+        return true;
+    });
+};
+
+let refreshing: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Repositories load in the background, so the first pass often ran against an empty
+ * list and marked every key as missing. Debounced: they all finish around the same
+ * moment, and one pass is enough for all of them.
+ */
+export const refreshDiagnostics = (): void => {
+    clearTimeout(refreshing);
+
+    refreshing = setTimeout(
+        () => updateDiagnostics(vscode.window.activeTextEditor),
+        500,
+    );
+};
+
 export const updateDiagnostics = (
     editor: vscode.TextEditor | undefined,
 ): void => {
@@ -60,6 +93,6 @@ export const updateDiagnostics = (
             .filter((provider) => getConfig(provider.configKey, true))
             .map((provider) => provider.provider(document)),
     ).then((diagnostics) => {
-        collection.set(document.uri, diagnostics.flat(2));
+        collection.set(document.uri, distinct(diagnostics.flat(2)));
     });
 };
