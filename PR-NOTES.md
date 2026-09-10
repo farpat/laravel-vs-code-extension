@@ -111,8 +111,8 @@ Points laissés tels quels : le tag nu `{ method: "command" }` (justifié en com
 ## 5. État git actuel
 
 ```
-Dépôt local : ~/www/vscode-extensions/official-laravel-extension
-Fork         : github.com/farpat/vs-code-extension   (origin)
+Dépôt local : ~/www/vscode-extensions/laravel-vs-code-extension
+Fork         : github.com/farpat/laravel-vs-code-extension   (origin)
 Upstream     : github.com/laravel/vs-code-extension  (upstream)
 Branche      : feature/artisan-command-navigation
 Commit       : "Add Artisan command navigation (link, hover, completion, diagnostics)"
@@ -120,7 +120,7 @@ Diff         : 13 fichiers, +322 vs upstream/main
 État         : commité + poussé sur le fork. AUCUNE PR ouverte.
 ```
 
-Relire le diff : `git -C ~/www/vscode-extensions/official-laravel-extension diff upstream/main`
+Relire le diff : `git -C ~/www/vscode-extensions/laravel-vs-code-extension diff upstream/main`
 
 Fichiers de travail non commités : `PR_DESCRIPTION.md` (corps de la future PR), `PR-NOTES.md` (ce fichier).
 
