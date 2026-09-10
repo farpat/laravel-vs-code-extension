@@ -165,6 +165,34 @@ export const onClassDeclaration = (
     return DECLARATION.test(doc.lineAt(pos.line).text);
 };
 
+/**
+ * Span of the first capture of `pattern` on the cursor line, when the cursor sits in it.
+ * A declaration line holds more than its own name, and only the name should react to a
+ * click: the rest already has a definition of its own.
+ */
+export const spanAt = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+    pattern: RegExp,
+): vscode.Range | null => {
+    const line = doc.lineAt(pos.line).text;
+    const match = line.match(pattern);
+
+    if (!match || match.index === undefined) {
+        return null;
+    }
+
+    const start = match.index + match[0].indexOf(match[1]);
+    const range = new vscode.Range(
+        pos.line,
+        start,
+        pos.line,
+        start + match[1].length,
+    );
+
+    return range.contains(pos) ? range : null;
+};
+
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const positionOf = (text: string, offset: number): vscode.Position => {

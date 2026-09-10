@@ -6,7 +6,7 @@ import { findHoverMatchesInDoc } from "@src/support/doc";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
 import { projectPath, relativePath } from "@src/support/project";
-import { findUsages, onClassDeclaration, Usage } from "@src/support/usages";
+import { findUsages, onClassDeclaration, spanAt, Usage } from "@src/support/usages";
 import { facade } from "@src/support/util";
 import * as vscode from "vscode";
 import {
@@ -61,6 +61,8 @@ const namesForFile = (file: string): string[] => {
         .map((command) => command.name);
 };
 
+const DECLARED_CLASS = /\b(?:class|interface|trait|enum)\s+(\w+)/;
+
 export const hasUsages = (
     doc: vscode.TextDocument,
     pos: vscode.Position,
@@ -69,6 +71,14 @@ export const hasUsages = (
         onClassDeclaration(doc, pos) &&
         namesForFile(relativePath(doc.uri.fsPath)).length > 0
     );
+};
+
+/** The class name: the rest of the declaration line already resolves on its own. */
+export const declarationRange = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): vscode.Range | null => {
+    return hasUsages(doc, pos) ? spanAt(doc, pos, DECLARED_CLASS) : null;
 };
 
 export const referenceProvider = async (

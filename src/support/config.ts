@@ -17,7 +17,8 @@ type ConfigKey =
     | "env.viteQuickFix"
     | "pint.runOnSave"
     | "testRunner.enabled"
-    | "usages.codeLens";
+    | "usages.codeLens"
+    | "usages.definition";
 
 export const config = <T>(key: ConfigKey, fallback: T): T =>
     vscode.workspace.getConfiguration("Laravel").get<T>(key, fallback);

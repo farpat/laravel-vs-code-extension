@@ -30,8 +30,9 @@ export class UsagesCodeLensProvider implements vscode.CodeLensProvider {
             return [];
         }
 
-        const enabled = usageSources.filter((source) =>
-            getConfig(source.configKey, true),
+        const enabled = usageSources.filter(
+            (source) =>
+                source.codeLens !== false && getConfig(source.configKey, true),
         );
 
         if (enabled.length === 0) {

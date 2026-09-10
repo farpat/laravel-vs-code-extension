@@ -6,7 +6,7 @@ import { findHoverMatchesInDoc } from "@src/support/doc";
 import { detectedRange, detectInDoc } from "@src/support/parser";
 import { wordMatchRegex } from "@src/support/patterns";
 import { projectPath, relativePath } from "@src/support/project";
-import { findUsages, Usage } from "@src/support/usages";
+import { findUsages, spanAt, Usage } from "@src/support/usages";
 import { attribute, contract, facade } from "@src/support/util";
 import { AutocompleteParsingResult } from "@src/types";
 import * as vscode from "vscode";
@@ -70,6 +70,8 @@ const isCorrectIndexForMethod = (
     return true;
 };
 
+const DECLARED_KEY = /^\s*['"]([^'"]+)['"]\s*=>/;
+
 /**
  * Keys declared on the given line of a config file. The repository already knows the
  * file and line of every key, so no parsing of the config array is needed here.
@@ -95,6 +97,14 @@ export const hasUsages = (
     pos: vscode.Position,
 ): boolean => {
     return keysAtPosition(doc, pos).length > 0;
+};
+
+/** The quoted key opening the line, not the `env(...)` call it is given as a value. */
+export const declarationRange = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): vscode.Range | null => {
+    return hasUsages(doc, pos) ? spanAt(doc, pos, DECLARED_KEY) : null;
 };
 
 export const referenceProvider = async (

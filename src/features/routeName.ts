@@ -1,6 +1,8 @@
 import { relativePath } from "@src/support/project";
-import { findUsages, Usage } from "@src/support/usages";
+import { findUsages, spanAt, Usage } from "@src/support/usages";
 import * as vscode from "vscode";
+
+const NAME_CALL = /->name\(\s*['"]([^'"]+)['"]/;
 
 /** Route name declared with `->name('...')` on the cursor line of a routes file. */
 const nameAtPosition = (
@@ -11,9 +13,7 @@ const nameAtPosition = (
         return null;
     }
 
-    const declaration = doc
-        .lineAt(pos.line)
-        .text.match(/->name\(\s*['"]([^'"]+)['"]/);
+    const declaration = doc.lineAt(pos.line).text.match(NAME_CALL);
 
     return declaration ? declaration[1] : null;
 };
@@ -23,6 +23,17 @@ export const hasUsages = (
     pos: vscode.Position,
 ): boolean => {
     return nameAtPosition(doc, pos) !== null;
+};
+
+/**
+ * The name itself, quotes excluded. A click anywhere else on the line belongs to the
+ * controller or the URI, which already have a definition of their own.
+ */
+export const declarationRange = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): vscode.Range | null => {
+    return hasUsages(doc, pos) ? spanAt(doc, pos, NAME_CALL) : null;
 };
 
 export const referenceProvider = async (

@@ -1,6 +1,8 @@
 import { getTranslations } from "@src/repositories/translations";
-import { findUsages, Usage } from "@src/support/usages";
+import { findUsages, spanAt, Usage } from "@src/support/usages";
 import * as vscode from "vscode";
+
+const DECLARED_KEY = /^\s*['"]([^'"]+)['"]\s*=>/;
 
 /**
  * Translation keys declared on the cursor line, across every locale file. A key such as
@@ -27,6 +29,14 @@ export const hasUsages = (
     pos: vscode.Position,
 ): boolean => {
     return keysAtPosition(doc, pos).length > 0;
+};
+
+/** The quoted key opening the line, not the translated sentence it points at. */
+export const declarationRange = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): vscode.Range | null => {
+    return hasUsages(doc, pos) ? spanAt(doc, pos, DECLARED_KEY) : null;
 };
 
 export const referenceProvider = async (

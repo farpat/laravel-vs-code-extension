@@ -1119,6 +1119,11 @@
                     "default": true,
                     "description": "Show the number of usages above a route, view, config, translation, middleware, command, job or env declaration."
                 },
+                "Laravel.usages.definition": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Ctrl+click a route name declaration to open its usages."
+                },
                 "Laravel.testRunner.enabled": {
                     "type": "boolean",
                     "default": true,

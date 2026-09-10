@@ -1,5 +1,5 @@
 import { relativePath } from "@src/support/project";
-import { findUsages, onClassDeclaration, Usage } from "@src/support/usages";
+import { findUsages, onClassDeclaration, spanAt, Usage } from "@src/support/usages";
 import * as vscode from "vscode";
 
 /**
@@ -14,6 +14,8 @@ const classNameOf = (doc: vscode.TextDocument): string | null => {
     return name ? name[1] : null;
 };
 
+const DECLARED_CLASS = /\b(?:class|interface|trait|enum)\s+(\w+)/;
+
 export const hasUsages = (
     doc: vscode.TextDocument,
     pos: vscode.Position,
@@ -23,6 +25,14 @@ export const hasUsages = (
         DISPATCHABLE.test(doc.getText()) &&
         classNameOf(doc) !== null
     );
+};
+
+/** The class name: the rest of the declaration line already resolves on its own. */
+export const declarationRange = (
+    doc: vscode.TextDocument,
+    pos: vscode.Position,
+): vscode.Range | null => {
+    return hasUsages(doc, pos) ? spanAt(doc, pos, DECLARED_CLASS) : null;
 };
 
 export const referenceProvider = async (
