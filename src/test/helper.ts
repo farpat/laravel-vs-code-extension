@@ -64,15 +64,6 @@ export async function getLinks(
     );
 }
 
-export async function getDefinitions(
-    doc: vscode.TextDocument,
-    position: vscode.Position,
-): Promise<(vscode.Location | vscode.LocationLink)[]> {
-    return vscode.commands.executeCommand<
-        (vscode.Location | vscode.LocationLink)[]
-    >("vscode.executeDefinitionProvider", doc.uri, position);
-}
-
 export async function getHovers(
     doc: vscode.TextDocument,
     position: vscode.Position,

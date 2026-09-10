@@ -1,1 +1,0 @@
-<p>{{ $customer-> }} {{ $amounts-> }}</p>
