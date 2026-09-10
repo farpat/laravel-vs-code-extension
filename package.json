@@ -1599,6 +1599,12 @@
                     "default": true,
                     "generated": true,
                     "description": "Enable finding usages of views."
+                },
+                "Laravel.viewVariable.completion": {
+                    "type": "boolean",
+                    "default": true,
+                    "generated": true,
+                    "description": "Enable completion for view variables."
                 }
             }
         }

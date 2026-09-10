@@ -5,6 +5,9 @@ import { getCustomBladeDirectives } from "../repositories/customBladeDirectives"
 import { wordMatchRegex } from "./../support/patterns";
 import { indent } from "./../support/util";
 
+/** A directive is written `@name`, so nothing before the sign can be the start of one. */
+const TYPING_DIRECTIVE = /@\w*$/;
+
 export class Blade implements vscode.CompletionItemProvider {
     provideCompletionItems(
         document: vscode.TextDocument,
@@ -12,6 +15,14 @@ export class Blade implements vscode.CompletionItemProvider {
         token: vscode.CancellationToken,
         context: vscode.CompletionContext,
     ): vscode.CompletionItem[] {
+        const typed = document
+            .lineAt(position.line)
+            .text.slice(0, position.character);
+
+        if (!TYPING_DIRECTIVE.test(typed)) {
+            return [];
+        }
+
         return this.getDefaultDirectives(document, position).concat(
             getCustomBladeDirectives().items.map((directive) => {
                 let completeItem = new vscode.CompletionItem(

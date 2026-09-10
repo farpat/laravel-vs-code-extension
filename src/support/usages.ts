@@ -344,3 +344,13 @@ const dedupe = (usages: Usage[]): Usage[] => {
         return true;
     });
 };
+
+/** Every indexed PHP file, for callers that must search rather than read one. */
+export const indexedFiles = async (): Promise<Map<string, string>> => {
+    return getIndex();
+};
+
+/** Whole indexed file, for callers needing more context than a single line. */
+export const indexedText = async (uri: vscode.Uri): Promise<string | null> => {
+    return (await getIndex()).get(uri.toString()) ?? null;
+};

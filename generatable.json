@@ -153,5 +153,12 @@
         "features": [
             "hover"
         ]
+    },
+    {
+        "type": "viewVariable",
+        "label": "view variables",
+        "features": [
+            "completion"
+        ]
     }
 ]

@@ -5,6 +5,7 @@ import * as vscode from "vscode";
 import os from "os";
 import { LanguageClient } from "vscode-languageclient/node";
 import { bladeSpacer } from "./blade/bladeSpacer";
+import { onRepositoryLoaded } from "./repositories";
 import { initClient } from "./blade/client";
 import { commandName, openFileCommand } from "./commands";
 import {
@@ -136,14 +137,21 @@ export async function activate(context: vscode.ExtensionContext) {
         { Blade: BladeCompletion },
         { completionProvider: bladeComponentCompletion },
         { completionProvider: livewireComponentCompletion },
+        {
+            completionProvider: viewVariableCompletion,
+            definitionProvider: viewVariableDefinition,
+        },
+        { completionProvider: viewVariableMemberCompletion },
+        { completionProvider: viewVariableKeyCompletion },
         { CodeActionProvider },
-        { updateDiagnostics },
+        { refreshDiagnostics, updateDiagnostics },
         { viteEnvCodeActionProvider },
         { hoverProviders },
         { linkProviders },
         { referenceProviders },
         { UsagesCodeActionProvider },
         { UsagesCodeLensProvider },
+        { UsagesDefinitionProvider },
     ] = await Promise.all([
         import("./completion/Registry.js"),
         import("./completion/CompletionProvider.js"),
@@ -152,6 +160,9 @@ export async function activate(context: vscode.ExtensionContext) {
         import("./completion/Blade.js"),
         import("./features/bladeComponent.js"),
         import("./features/livewireComponent.js"),
+        import("./features/viewVariable.js"),
+        import("./features/viewVariableMember.js"),
+        import("./features/viewVariableKey.js"),
         import("./codeAction/codeActionProvider.js"),
         import("./diagnostic/diagnostic.js"),
         import("./features/env.js"),
@@ -160,6 +171,7 @@ export async function activate(context: vscode.ExtensionContext) {
         import("./reference/ReferenceProvider.js"),
         import("./reference/UsagesCodeActionProvider.js"),
         import("./reference/UsagesCodeLensProvider.js"),
+        import("./reference/UsagesDefinitionProvider.js"),
     ]);
 
     console.log("Laravel VS Code Started...");
@@ -205,6 +217,7 @@ export async function activate(context: vscode.ExtensionContext) {
         vscode.workspace.onDidChangeTextDocument((event) => {
             bladeSpacer(event, vscode.window.activeTextEditor);
         }),
+        onRepositoryLoaded(() => refreshDiagnostics()),
         vscode.languages.registerCompletionItemProvider(
             LANGUAGES,
             delegatedRegistry,
@@ -231,6 +244,27 @@ export async function activate(context: vscode.ExtensionContext) {
             new BladeCompletion(),
             "@",
         ),
+        vscode.languages.registerCompletionItemProvider(
+            BLADE_LANGUAGES,
+            viewVariableCompletion,
+            "$",
+        ),
+        vscode.languages.registerCompletionItemProvider(
+            BLADE_LANGUAGES,
+            viewVariableMemberCompletion,
+            ">",
+        ),
+        vscode.languages.registerCompletionItemProvider(
+            BLADE_LANGUAGES,
+            viewVariableKeyCompletion,
+            "'",
+            '"',
+            "[",
+        ),
+        vscode.languages.registerDefinitionProvider(
+            BLADE_LANGUAGES,
+            viewVariableDefinition,
+        ),
         ...linkProviders.map((provider) =>
             vscode.languages.registerDocumentLinkProvider(LANGUAGES, provider),
         ),
@@ -254,6 +288,10 @@ export async function activate(context: vscode.ExtensionContext) {
         vscode.languages.registerCodeLensProvider(
             [...LANGUAGES, ...ENV_LANGUAGES],
             new UsagesCodeLensProvider(),
+        ),
+        vscode.languages.registerDefinitionProvider(
+            [...LANGUAGES, ...ENV_LANGUAGES],
+            new UsagesDefinitionProvider(),
         ),
         // ...testRunnerCommands,
         // testController,

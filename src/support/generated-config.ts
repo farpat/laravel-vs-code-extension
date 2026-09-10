@@ -74,4 +74,5 @@ export type GeneratedConfigKey =
     | "view.hover"
     | "view.link"
     | "view.completion"
-    | "viewName.references";
+    | "viewName.references"
+    | "viewVariable.completion";
