@@ -4,7 +4,6 @@ import { diagnosticProvider as auth } from "@src/features/auth";
 import { diagnosticProvider as command } from "@src/features/command";
 import { diagnosticProvider as config } from "@src/features/config";
 import { diagnosticProvider as controllerAction } from "@src/features/controllerAction";
-import { diagnosticProvider as env } from "@src/features/env";
 import { diagnosticProvider as inertia } from "@src/features/inertia";
 import { diagnosticProvider as middleware } from "@src/features/middleware";
 import { diagnosticProvider as mix } from "@src/features/mix";
@@ -29,7 +28,6 @@ const providers: {
     { provider: command, configKey: "command.diagnostics" },
     { provider: config, configKey: "config.diagnostics" },
     { provider: controllerAction, configKey: "controllerAction.diagnostics" },
-    { provider: env, configKey: "env.diagnostics" },
     { provider: inertia, configKey: "inertia.diagnostics" },
     { provider: middleware, configKey: "middleware.diagnostics" },
     { provider: mix, configKey: "mix.diagnostics" },

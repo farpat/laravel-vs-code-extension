@@ -6,4 +6,3 @@ env('APP_NAME');
 env('APP_ENV');
 Env::get('APP_ENV');
 env('MISSING_ENV_KEY');
-env('EXAMPLE_ONLY_KEY');

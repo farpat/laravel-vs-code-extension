@@ -140,34 +140,6 @@ export const hoverProvider: HoverProvider = (
     });
 };
 
-export const diagnosticProvider = (
-    doc: vscode.TextDocument,
-): Promise<vscode.Diagnostic[]> => {
-    return detectInDoc<vscode.Diagnostic, "string">(
-        doc,
-        toFind,
-        getEnv,
-        ({ param, index }) => {
-            if (index > 0) {
-                return null;
-            }
-
-            // `.env.example` is where a project declares which variables exist. One
-            // listed there but left unset locally is deliberate, not a mistake: only
-            // a name nobody declared anywhere is worth reporting.
-            const declared =
-                getEnv().items[param.value] ??
-                getEnvExample().items[param.value];
-
-            if (declared) {
-                return null;
-            }
-
-            return notFound("Env", param.value, detectedRange(param), "env");
-        },
-    );
-};
-
 export const viteEnvCodeActionProvider: vscode.CodeActionProvider = {
     async provideCodeActions(document, range, context, token) {
         if (

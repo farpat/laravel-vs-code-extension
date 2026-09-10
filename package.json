@@ -1313,12 +1313,6 @@
                     "generated": true,
                     "description": "Enable completion for controller actions."
                 },
-                "Laravel.env.diagnostics": {
-                    "type": "boolean",
-                    "default": true,
-                    "generated": true,
-                    "description": "Enable diagnostics for env."
-                },
                 "Laravel.env.hover": {
                     "type": "boolean",
                     "default": true,

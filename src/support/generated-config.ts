@@ -28,7 +28,6 @@ export type GeneratedConfigKey =
     | "controllerAction.hover"
     | "controllerAction.link"
     | "controllerAction.completion"
-    | "env.diagnostics"
     | "env.hover"
     | "env.link"
     | "env.completion"
