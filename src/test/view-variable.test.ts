@@ -2,7 +2,6 @@ import * as assert from "assert";
 import * as vscode from "vscode";
 import {
     activateExtension,
-    getCodeLenses,
     getCompletions,
     getDefinitions,
     openDocument,
@@ -64,16 +63,6 @@ suite("View Variable Test Suite", () => {
         assert.ok(
             !labels.includes("$notPassedToPricing"),
             "Variables of another view leaked in",
-        );
-    });
-
-    test("hangs no usages lens on a template", async () => {
-        const doc = await openDocument(VIEW);
-
-        assert.deepStrictEqual(
-            await getCodeLenses(doc),
-            [],
-            "A template has no line the count belongs on",
         );
     });
 

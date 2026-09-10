@@ -17,7 +17,6 @@ type ConfigKey =
     | "env.viteQuickFix"
     | "pint.runOnSave"
     | "testRunner.enabled"
-    | "usages.codeLens"
     | "usages.definition";
 
 export const config = <T>(key: ConfigKey, fallback: T): T =>

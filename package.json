@@ -1114,11 +1114,6 @@
                     "default": false,
                     "description": "Automatically run Pint on the current file when saved."
                 },
-                "Laravel.usages.codeLens": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "Show the number of usages above a route, view, config, translation, middleware, command, job or env declaration."
-                },
                 "Laravel.usages.definition": {
                     "type": "boolean",
                     "default": true,

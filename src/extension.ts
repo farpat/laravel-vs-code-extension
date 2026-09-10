@@ -150,7 +150,6 @@ export async function activate(context: vscode.ExtensionContext) {
         { linkProviders },
         { referenceProviders },
         { UsagesCodeActionProvider },
-        { UsagesCodeLensProvider },
         { UsagesDefinitionProvider },
     ] = await Promise.all([
         import("./completion/Registry.js"),
@@ -170,7 +169,6 @@ export async function activate(context: vscode.ExtensionContext) {
         import("./link/LinkProvider.js"),
         import("./reference/ReferenceProvider.js"),
         import("./reference/UsagesCodeActionProvider.js"),
-        import("./reference/UsagesCodeLensProvider.js"),
         import("./reference/UsagesDefinitionProvider.js"),
     ]);
 
@@ -284,10 +282,6 @@ export async function activate(context: vscode.ExtensionContext) {
                 providedCodeActionKinds:
                     UsagesCodeActionProvider.providedCodeActionKinds,
             },
-        ),
-        vscode.languages.registerCodeLensProvider(
-            [...LANGUAGES, ...ENV_LANGUAGES],
-            new UsagesCodeLensProvider(),
         ),
         vscode.languages.registerDefinitionProvider(
             [...LANGUAGES, ...ENV_LANGUAGES],

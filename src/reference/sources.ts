@@ -34,8 +34,6 @@ export type UsageSource = {
     configKey: GeneratedConfigKey;
     title: string;
     hasUsages: (doc: vscode.TextDocument, pos: vscode.Position) => boolean;
-    /** Off when the declaration has no line of its own to hang a count on. */
-    codeLens?: boolean;
     /** Span the usages hang off, when clicking it should open them. */
     declarationRange?: (
         doc: vscode.TextDocument,
@@ -85,9 +83,6 @@ export const usageSources: UsageSource[] = [
         configKey: "viewName.references",
         title: "Find view usages",
         hasUsages: viewHasUsages,
-        // A template is a declaration from its first line to its last: the count would
-        // either repeat down the file or sit on a line that means nothing.
-        codeLens: false,
     },
     {
         configKey: "translationKey.references",
